@@ -1,7 +1,10 @@
 package ba.sake.sbt.build.extract
 
-import sbt.*
-import sbt.Keys.*
+import sbt._
+import sbt.Keys._
+import sbt.librarymanagement.{For2_13Use3, For3Use2_13}
+
+import PluginCompat._
 
 object BuildStructureExportPlugin extends AutoPlugin {
   override def trigger = allRequirements
@@ -13,7 +16,7 @@ object BuildStructureExportPlugin extends AutoPlugin {
       taskKey[Unit]("Exports all loaded projects in JSON format, regardless of aggregation")
   }
 
-  import autoImport.*
+  import autoImport._
 
   override lazy val buildSettings = Seq(
     exportAllBuildStructures := Def.uncached {
@@ -23,23 +26,30 @@ object BuildStructureExportPlugin extends AutoPlugin {
         val allRefs = loadedBuild.value.allProjectRefs.map(_._1)
         val log = streams.value.log
 
-        allRefs.foreach { ref =>
-          val crossV = extracted.get(ref / crossScalaVersions).toList
-          val versions = if (crossV.nonEmpty) crossV else List(extracted.get(ref / scalaVersion))
+        val versionsByRef = allRefs.map { ref =>
+          val crossVersions = extracted.get(ref / crossScalaVersions)
+          ref -> (if (crossVersions.nonEmpty) crossVersions else Seq(extracted.get(ref / scalaVersion)))
+        }
 
-          versions.foreach { v =>
-            log.info(s"Exporting $ref for Scala $v...")
-            val newState = extracted.appendWithSession(
-              Seq(
-                (ref / scalaVersion) := v,
-                (ref / scalaBinaryVersion) := binaryScalaVersion(v)
-              ),
-              st
+        versionsByRef.flatMap(_._2).distinct.foreach { v =>
+          val refs = versionsByRef.collect { case (ref, versions) if versions.contains(v) => ref -> versions }
+          // like `++v`, all projects are switched together, which also loads the build only once per version.
+          // crossScalaVersions is set because sbt's default for it is just the project's scalaVersion,
+          // and plugins like sbt-typelevel choose options by it
+          val settings = refs.flatMap { case (ref, versions) =>
+            Seq(
+              ref / scalaVersion := v,
+              ref / scalaBinaryVersion := binaryScalaVersion(v),
+              ref / crossScalaVersions := versions
             )
-            Project.extract(newState).runTaskUnhandled(ref / exportBuildStructure, newState) match {
-              case Some((_, Result.Inc(inc))) => log.error(s"Failed to export $ref for $v: $inc")
-              case None                       => log.warn(s"Export task not found for $ref")
-              case _                          => // success
+          }
+          val newState = extracted.appendWithSession(settings, st)
+          refs.foreach { case (ref, _) =>
+            log.info(s"Exporting $ref for Scala $v...")
+            runProjectTask(ref / exportBuildStructure, newState) match {
+              case Some(Left(inc)) => log.error(s"Failed to export $ref for $v: $inc")
+              case None            => log.warn(s"Export task not found for $ref")
+              case _               => // success
             }
           }
         }
@@ -68,14 +78,12 @@ object BuildStructureExportPlugin extends AutoPlugin {
               mr.root
             }
           val artifactValue = (projectRef / artifact).value
-          val projectPlatform = (projectRef / platform).value
+          val platformValue = projectPlatform(projectRef).value
           val descriptionValue = (projectRef / description).value
           val developerExports = (projectRef / developers).value.map { d =>
             DeveloperExport(id = d.id, name = d.name, email = d.email, url = d.url.toString)
           }
-          val licenseExports = (projectRef / licenses).value.map { license =>
-            LicenseExport(name = license.spdxId, url = license.uri.toString)
-          }
+          val licenseExports = (projectRef / licenses).value.map(licenseExport)
           val scmInfoExport = (projectRef / scmInfo).value.map { info =>
             ScmInfoExport(
               browseUrl = info.browseUrl.toString,
@@ -98,7 +106,7 @@ object BuildStructureExportPlugin extends AutoPlugin {
                 extraAttributes = dep.extraAttributes,
                 excludes = excludes,
                 configurations = dep.configurations,
-                platformOpt = platformExport(dep, projectPlatform),
+                platformOpt = platformExport(dep, platformValue),
                 isChanging = dep.isChanging,
                 isTransitive = dep.isTransitive,
                 isForce = dep.isForce,
@@ -106,6 +114,16 @@ object BuildStructureExportPlugin extends AutoPlugin {
               )
             }
           }
+
+          // a generator that fails shouldn't fail the whole export
+          def generated(result: Either[Incomplete, Seq[File]], scope: String): Seq[String] = result match {
+            case Right(files) => files.map(_.getAbsolutePath)
+            case Left(inc) =>
+              log.warn(s"Failed to generate $scope sources of ${project.id}: $inc")
+              Seq.empty
+          }
+          val managedSourcesValue = generated(toEither((projectRef / Compile / managedSources).result.value), "main")
+          val testManagedSourcesValue = generated(toEither((projectRef / Test / managedSources).result.value), "test")
 
           val projectExport = ProjectExport(
             id = project.id,
@@ -121,6 +139,10 @@ object BuildStructureExportPlugin extends AutoPlugin {
             testSourceDirs = (projectRef / Test / sourceDirectories).value.map(_.getAbsolutePath),
             resourceDirs = (projectRef / Compile / resourceDirectories).value.map(_.getAbsolutePath),
             testResourceDirs = (projectRef / Test / resourceDirectories).value.map(_.getAbsolutePath),
+            managedSourceDirs = (projectRef / Compile / managedSourceDirectories).value.map(_.getAbsolutePath),
+            testManagedSourceDirs = (projectRef / Test / managedSourceDirectories).value.map(_.getAbsolutePath),
+            managedSources = managedSourcesValue,
+            testManagedSources = testManagedSourcesValue,
             plugins = project.autoPlugins.map(_.label),
             // publish stuff
             organization = (projectRef / organization).value,
@@ -148,6 +170,8 @@ object BuildStructureExportPlugin extends AutoPlugin {
     case _: CrossVersion.Full     => CrossVersionExport.Full
     case _: CrossVersion.Constant => CrossVersionExport.Constant
     case _: CrossVersion.Patch    => CrossVersionExport.Patch
+    case _: For3Use2_13           => CrossVersionExport.For3Use2_13
+    case _: For2_13Use3           => CrossVersionExport.For2_13Use3
     case CrossVersion.Disabled    => CrossVersionExport.Disabled
     case _                        => CrossVersionExport.Unknown
   }
@@ -158,7 +182,7 @@ object BuildStructureExportPlugin extends AutoPlugin {
   }
 
   private def platformExport(dep: ModuleID, projectPlatform: String): Option[PlatformExport] = {
-    val platform = dep.platformOpt.getOrElse(projectPlatform)
+    val platform = modulePlatform(dep).getOrElse(projectPlatform)
     dep.crossVersion match {
       case _: CrossVersion.Binary | _: CrossVersion.Full if platform.contains("sjs") => Some(PlatformExport.ScalaJS)
       case _: CrossVersion.Binary | _: CrossVersion.Full if platform.contains("native") =>
@@ -170,7 +194,14 @@ object BuildStructureExportPlugin extends AutoPlugin {
       case f: CrossVersion.Full if f.prefix.contains("sjs") || f.suffix.contains("sjs") => Some(PlatformExport.ScalaJS)
       case f: CrossVersion.Full if f.prefix.contains("native") || f.suffix.contains("native") =>
         Some(PlatformExport.ScalaNative)
-      case _ => None
+      case c: For3Use2_13 => platformOfPrefix(c.prefix)
+      case c: For2_13Use3 => platformOfPrefix(c.prefix)
+      case _              => None
     }
   }
+
+  private def platformOfPrefix(prefix: String): Option[PlatformExport] =
+    if (prefix.contains("sjs")) Some(PlatformExport.ScalaJS)
+    else if (prefix.contains("native")) Some(PlatformExport.ScalaNative)
+    else None
 }

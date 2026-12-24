@@ -4,7 +4,7 @@
 
 Two sbt subprojects:
 - **`core/`** — library (`sbt-build-extract-core`), cross-published for 2.12/2.13/3. Holds the data model case classes with `upickle` JSON serialization.
-- **`plugin/`** — sbt 2 plugin (`sbt-build-extract`), compiled with Scala 3.8.4 via `SbtPlugin`. Depends on `core`. The `AutoPlugin` reads sbt settings and writes JSON to `target/build-export/<id>.json`.
+- **`plugin/`** — sbt plugin (`sbt-build-extract`) for sbt 2 (Scala 3.8.4) and sbt 1 (Scala 2.12.18), via `SbtPlugin`. What differs between them is in `PluginCompat`, in `src/main/scala-3` and `src/main/scala-2.12`. Depends on `core`. The `AutoPlugin` reads sbt settings and writes JSON to `target/build-export/<id>.json`.
 
 Root `build.sbt` sets `ThisBuild / scalaVersion := scala3` (3.8.4); `core` remains cross-published for 2.12.18, 2.13.16, and 3.8.4.
 
@@ -16,6 +16,8 @@ sbt 'plugin / Compile / compile' # compile just the plugin
 sbt test                          # unit tests (none currently)
 sbt 'plugin / scripted'           # run all scripted integration tests
 sbt 'plugin / scripted sbt-build-extract/cross-platform' # run one scripted test
+sbt '+plugin / Compile / compile'  # compile the plugin for sbt 1 too
+sbt '++2.12.18; plugin / scripted sbt-build-extract/cross-scala' # test the plugin in sbt 1
 ```
 
 ## Scripted tests
@@ -35,6 +37,10 @@ The `test` script file uses sbt's scripted DSL:
 - `platformOpt` is `Option[PlatformExport]` — serializes as `null`, `"ScalaJS"`, or `"ScalaNative"`.
 
 ## Gotchas
+
+### Switching Scala versions: set `crossScalaVersions` too
+
+By default `crossScalaVersions` is just the project's `scalaVersion`, so setting only `scalaVersion` in the session changes it to one version. Plugins like sbt-typelevel choose compiler options by it. All projects are switched together, because each `appendWithSession` reloads the build.
 
 ### Inter-project dependencies: use `project.dependencies`, NOT `project.referenced`
 
