@@ -19,3 +19,6 @@ jobs:
           cache: sbt
       - run: sbt test
       - run: sbt 'plugin / scripted'
+      # cross-platform uses projectMatrix, which is built in only in sbt 2
+      - name: Test the sbt 1 plugin
+        run: sbt '++2.12.18; plugin / scripted sbt-build-extract/cross-scala'
