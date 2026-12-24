@@ -63,4 +63,5 @@ Do NOT check `dep.name` — `ModuleID.name` is the bare artifact name and does n
 ## CI
 
 - **CI** (`.github/workflows/ci.yml`): runs `sbt test` + `sbt 'plugin / scripted'` on push to main and PRs.
+- **Snapshots** (`publish-snapshots` job in `ci.yml`): after tests pass on push to main, runs `sbt ci-release`, which publishes a `-SNAPSHOT` version to Central snapshots when the push is not a tag.
 - **Release** (`.github/workflows/release.yml`): runs `sbt ci-release` on tag push. Requires Sonatype + PGP secrets (managed by `sbt-ci-release` plugin).
