@@ -10,7 +10,17 @@ addSbtPlugin("ba.sake" % "sbt-build-extract" % "0.0.4")
 libraryDependencies += "ba.sake" %% "sbt-build-extract-core" % "0.0.4"
 ```
 
-then run
+### Snapshots
+
+Every push to `main` publishes a snapshot, with a unique version per commit (e.g. `0.1.0+3-1234abcd-SNAPSHOT`).
+To use one, add the snapshots repository to your `project/plugins.sbt`:
+```scala
+resolvers += Resolver.sonatypeCentralSnapshots
+```
+
+### Exporting
+
+Run
 ```bash
 sbt> exportAllBuildStructures
 ```
