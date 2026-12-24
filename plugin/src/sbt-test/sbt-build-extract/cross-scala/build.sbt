@@ -1,0 +1,33 @@
+ThisBuild / scalaVersion := "2.13.16"
+
+lazy val core = (project in file("core"))
+  .settings(
+    crossScalaVersions := Seq("2.13.16", "3.3.6"),
+    // plugins like sbt-typelevel choose options like this
+    scalacOptions ++= (if (crossScalaVersions.value.forall(_.startsWith("3."))) Seq("-only-scala3") else Seq("-cross")),
+    libraryDependencies ++= Seq(
+      ("com.chuusai" %% "shapeless" % "2.3.13").cross(CrossVersion.for3Use2_13),
+      ("org.example" %% "js-lib" % "1.0.0").cross(CrossVersion.for3Use2_13With("sjs1_", ""))
+    ),
+    Compile / sourceGenerators += Def.task {
+      val file = (Compile / sourceManaged).value / "Generated.scala"
+      IO.write(file, s"object Generated // ${scalaVersion.value}")
+      Seq(file)
+    }.taskValue,
+    Test / sourceGenerators += Def.task[Seq[File]](sys.error("this generator fails")).taskValue
+  )
+
+// not aggregated, and for one version only
+lazy val scala2Only = (project in file("scala2-only")).dependsOn(core)
+
+lazy val root = (project in file(".")).aggregate(core)
+
+lazy val check = taskKey[Unit]("Checks the generated file of each Scala version")
+check := {
+  Seq("2.13.16", "3.3.6").foreach { v =>
+    val exported = IO.read(file(s"target/build-export/core_$v.json"))
+    val path = """"managedSources":\["([^"]+)"\]""".r.findFirstMatchIn(exported).map(_.group(1))
+    val content = path.map(p => IO.read(file(p)))
+    assert(content.exists(_.contains(v)), s"$v: $path $content")
+  }
+}

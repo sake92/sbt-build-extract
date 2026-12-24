@@ -4,10 +4,10 @@ Extracts build structure of sbt projects.
 
 ## Usage
 
-Add to your `project/plugins.sbt`:
+It works with sbt 1 (1.9 or newer) and sbt 2. Add to your `project/plugins.sbt`:
 ```scala
-addSbtPlugin("ba.sake" % "sbt-build-extract" % "0.0.4")
-libraryDependencies += "ba.sake" %% "sbt-build-extract-core" % "0.0.4"
+addSbtPlugin("ba.sake" % "sbt-build-extract" % "0.1.1")
+libraryDependencies += "ba.sake" %% "sbt-build-extract-core" % "0.1.1"
 ```
 
 then run
@@ -23,6 +23,7 @@ myproject2_3.3.4.json
 
 Each of these files contains the build structure of a subproject in JSON format, with the Scala version included in the filename.
 For cross-compiled projects (those with `crossScalaVersions`), the plugin exports a separate file per Scala version.
+The export also runs `sourceGenerators`, the files they make are in `managedSources` and `testManagedSources`.
 For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json` file will contain something like this:
 ```json
 {
@@ -84,6 +85,11 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
           "name": "Apache-2.0",
           "url": "http://www.apache.org/licenses/LICENSE-2.0"
         }
+    ],
+    "managedSourceDirs": [
+        "/projects/hepek/target/scala-3.3.4/src_managed/main"
+    ],
+    "managedSources": [
     ],
     "name": "hepek",
     "organization": "ba.sake",

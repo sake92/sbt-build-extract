@@ -35,8 +35,10 @@ lazy val plugin = (project in file("plugin"))
   .settings(
     name := "sbt-build-extract",
     description := "Sbt plugin for extracting build information",
-    pluginCrossBuild / sbtVersion := "2.0.0",
-    scriptedSbt := "2.0.12",
+    crossScalaVersions := List(scala3, scala212),
+    // the oldest supported sbt versions
+    pluginCrossBuild / sbtVersion := (if (scalaBinaryVersion.value == "2.12") "1.9.0" else "2.0.0"),
+    scriptedSbt := (if (scalaBinaryVersion.value == "2.12") "1.13.2" else "2.0.12"),
     scriptedLaunchOpts := {
       scriptedLaunchOpts.value ++
         Seq("-Xmx1024M", "-Dplugin.version=" + version.value)

@@ -1,0 +1,17 @@
+> exportAllBuildStructures
+
+$ exists target/build-export/core_2.13.16.json
+$ exists target/build-export/core_3.3.6.json
+$ exists target/build-export/scala2Only_2.13.16.json
+-$ exists target/build-export/scala2Only_3.3.6.json
+
+# crossScalaVersions stays the same when the Scala version is switched
+$ exec grep -q '"-cross"' target/build-export/core_2.13.16.json
+$ exec grep -q '"-cross"' target/build-export/core_3.3.6.json
+
+$ exec grep -q '"name":"shapeless".*"crossVersion":"for3Use2_13","platformOpt":null' target/build-export/core_3.3.6.json
+$ exec grep -q '"name":"js-lib".*"crossVersion":"for3Use2_13","platformOpt":"ScalaJS"' target/build-export/core_3.3.6.json
+
+# generated sources, and a generator that fails doesn't fail the export
+> check
+$ exec grep -q '"testManagedSources":\[\]' target/build-export/core_3.3.6.json
