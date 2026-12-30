@@ -73,6 +73,11 @@ case class ProjectExport(
     isSbtPlugin: Boolean,
     testJavacOptions: Seq[String],
     testScalacOptions: Seq[String],
+    // sbt only uses the javaOptions if it forks the tests
+    testFork: Boolean,
+    testJavaOptions: Seq[String],
+    // `Test / skip`, the tests are neither compiled nor run
+    testSkip: Boolean,
     scalaJs: Option[ScalaJsExport], // None if not a Scala.js project
     scalaNative: Option[ScalaNativeExport], // None if not a Scala Native project
     interProjectDependencies: Seq[InterProjectDependencyExport],
