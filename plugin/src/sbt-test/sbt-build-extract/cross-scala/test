@@ -15,3 +15,9 @@ $ exec grep -q '"name":"js-lib".*"crossVersion":"for3Use2_13","platformOpt":"Sca
 # generated sources, and a generator that fails doesn't fail the export
 > check
 $ exec grep -q '"testManagedSources":\[\]' target/build-export/core_3.3.6.json
+
+# the options that the compiler gets, without those that sbt adds itself
+$ exec grep -q '"scalacOptions":\["-in-project","-in-compile","-in-compile-task"\],"semanticdbEnabled":true' target/build-export/options_3.3.6.json
+$ exec grep -q '"javacOptions":\["-javac-in-compile"\]' target/build-export/options_3.3.6.json
+$ exec grep -q '"scalacOptions":\["-in-compile"\],"semanticdbEnabled":false' target/build-export/compilerPlugin213_2.13.16.json
+$ exec grep -q '"name":"better-monadic-for".*"configurations":"plugin->default(compile)"' target/build-export/compilerPlugin213_2.13.16.json

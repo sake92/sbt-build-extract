@@ -111,6 +111,7 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
         "-Yretain-trees",
         "-Wunused:all"
     ],
+    "semanticdbEnabled": false,
     "scalaVersion": "3.3.4",
     "scmInfo": {
         "browseUrl": "https://github.com/sake92/hepek",
