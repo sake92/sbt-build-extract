@@ -116,14 +116,18 @@ object BuildStructureExportPlugin extends AutoPlugin {
           }
 
           // a generator that fails shouldn't fail the whole export
-          def generated(result: Either[Incomplete, Seq[File]], scope: String): Seq[String] = result match {
+          def generated(result: Either[Incomplete, Seq[File]], what: String): Seq[String] = result match {
             case Right(files) => files.map(_.getAbsolutePath)
             case Left(inc) =>
-              log.warn(s"Failed to generate $scope sources of ${project.id}: $inc")
+              log.warn(s"Failed to generate $what of ${project.id}: $inc")
               Seq.empty
           }
-          val managedSourcesValue = generated(toEither((projectRef / Compile / managedSources).result.value), "main")
-          val testManagedSourcesValue = generated(toEither((projectRef / Test / managedSources).result.value), "test")
+          val managedSourcesValue = generated(toEither((projectRef / Compile / managedSources).result.value), "main sources")
+          val testManagedSourcesValue = generated(toEither((projectRef / Test / managedSources).result.value), "test sources")
+          val managedResourcesValue =
+            generated(toEither((projectRef / Compile / managedResources).result.value), "main resources")
+          val testManagedResourcesValue =
+            generated(toEither((projectRef / Test / managedResources).result.value), "test resources")
 
           // What the compiler gets: builds also set options in `Compile` or `Compile / compile`. sbt looks for compiler
           // plugins in the resolved dependencies there, which shouldn't fail the export either.
@@ -162,6 +166,8 @@ object BuildStructureExportPlugin extends AutoPlugin {
             scalaVersion = (projectRef / scalaVersion).value,
             scalacOptions = scalacOptionsValue,
             semanticdbEnabled = (projectRef / Compile / semanticdbEnabled).value,
+            compileOrder = (projectRef / Compile / compile / compileOrder).value.toString,
+            isSbtPlugin = (projectRef / sbtPlugin).value,
             testJavacOptions = (projectRef / Test / compile / javacOptions).value,
             testScalacOptions = testScalacOptionsValue,
             scalaJs = scalaJsValue,
@@ -177,6 +183,10 @@ object BuildStructureExportPlugin extends AutoPlugin {
             testManagedSourceDirs = (projectRef / Test / managedSourceDirectories).value.map(_.getAbsolutePath),
             managedSources = managedSourcesValue,
             testManagedSources = testManagedSourcesValue,
+            managedResourceDirs = (projectRef / Compile / managedResourceDirectories).value.map(_.getAbsolutePath),
+            testManagedResourceDirs = (projectRef / Test / managedResourceDirectories).value.map(_.getAbsolutePath),
+            managedResources = managedResourcesValue,
+            testManagedResources = testManagedResourcesValue,
             plugins = project.autoPlugins.map(_.label),
             // publish stuff
             organization = (projectRef / organization).value,

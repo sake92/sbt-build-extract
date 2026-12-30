@@ -16,6 +16,13 @@ $ exec grep -q '"name":"js-lib".*"crossVersion":"for3Use2_13","platformOpt":"Sca
 > check
 $ exec grep -q '"testManagedSources":\[\]' target/build-export/core_3.3.6.json
 
+$ exec grep -Eq '"managedResources":\["[^"]*/conf/generated.txt"\],"testManagedResources":\[\]' target/build-export/core_3.3.6.json
+$ exec grep -Eq '"managedResourceDirs":\["[^"]+"' target/build-export/core_3.3.6.json
+
+$ exec grep -q '"compileOrder":"Mixed","isSbtPlugin":false' target/build-export/core_3.3.6.json
+$ exec grep -q '"compileOrder":"JavaThenScala"' target/build-export/options_3.3.6.json
+$ exec sh -c 'grep -q "\"isSbtPlugin\":true" target/build-export/sbtPluginProject_*.json'
+
 # the options that the compiler gets, without those that sbt adds itself
 $ exec grep -q '"scalacOptions":\["-in-project","-in-compile","-in-compile-task"\],"semanticdbEnabled":true' target/build-export/options_3.3.6.json
 $ exec grep -q '"javacOptions":\["-javac-in-compile"\]' target/build-export/options_3.3.6.json

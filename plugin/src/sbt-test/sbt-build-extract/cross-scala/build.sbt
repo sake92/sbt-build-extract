@@ -14,7 +14,13 @@ lazy val core = (project in file("core"))
       IO.write(file, s"object Generated // ${scalaVersion.value}")
       Seq(file)
     }.taskValue,
-    Test / sourceGenerators += Def.task[Seq[File]](sys.error("this generator fails")).taskValue
+    Test / sourceGenerators += Def.task[Seq[File]](sys.error("this generator fails")).taskValue,
+    Compile / resourceGenerators += Def.task {
+      val file = (Compile / resourceManaged).value / "conf" / "generated.txt"
+      IO.write(file, "generated")
+      Seq(file)
+    }.taskValue,
+    Test / resourceGenerators += Def.task[Seq[File]](sys.error("this generator fails")).taskValue
   )
 
 // not aggregated, and for one version only
@@ -24,6 +30,7 @@ lazy val options = (project in file("options"))
   .settings(
     scalaVersion := "3.3.6",
     semanticdbEnabled := true,
+    compileOrder := CompileOrder.JavaThenScala,
     scalacOptions += "-in-project",
     Compile / scalacOptions += "-in-compile",
     Compile / compile / scalacOptions += "-in-compile-task",
@@ -40,6 +47,10 @@ lazy val compilerPlugin213 = (project in file("compiler-plugin"))
     addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
     Compile / scalacOptions += "-in-compile"
   )
+
+lazy val sbtPluginProject = (project in file("sbt-plugin"))
+  .enablePlugins(SbtPlugin)
+  .settings(scalaVersion := appConfiguration.value.provider.scalaProvider.version)
 
 lazy val root = (project in file(".")).aggregate(core)
 

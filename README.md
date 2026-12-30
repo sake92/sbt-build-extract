@@ -33,7 +33,7 @@ myproject2_3.3.4.json
 
 Each of these files contains the build structure of a subproject in JSON format, with the Scala version included in the filename.
 For cross-compiled projects (those with `crossScalaVersions`), the plugin exports a separate file per Scala version.
-The export also runs `sourceGenerators`, the files they make are in `managedSources` and `testManagedSources`.
+The export also runs `sourceGenerators` and `resourceGenerators`, the files they make are in `managedSources`, `managedResources` and the same fields for tests.
 For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json` file will contain something like this:
 ```json
 {
@@ -114,6 +114,8 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
     "scalaJs": null,
     "scalaNative": null,
     "semanticdbEnabled": false,
+    "compileOrder": "Mixed",
+    "isSbtPlugin": false,
     "testJavacOptions": [],
     "testScalacOptions": [
         "-deprecation",
