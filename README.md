@@ -111,6 +111,8 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
         "-Yretain-trees",
         "-Wunused:all"
     ],
+    "scalaJs": null,
+    "scalaNative": null,
     "semanticdbEnabled": false,
     "testJavacOptions": [],
     "testScalacOptions": [

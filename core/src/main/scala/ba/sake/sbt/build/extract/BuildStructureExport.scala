@@ -71,6 +71,8 @@ case class ProjectExport(
     semanticdbEnabled: Boolean,
     testJavacOptions: Seq[String],
     testScalacOptions: Seq[String],
+    scalaJs: Option[ScalaJsExport], // None if not a Scala.js project
+    scalaNative: Option[ScalaNativeExport], // None if not a Scala Native project
     interProjectDependencies: Seq[InterProjectDependencyExport],
     externalDependencies: Seq[DependencyExport],
     repositories: Seq[String], // custom maven repos
@@ -98,6 +100,25 @@ case class ProjectExport(
 )
 object ProjectExport {
   implicit val rw: ReadWriter[ProjectExport] = macroRW
+}
+
+/** From `scalaJSLinkerConfig` in `Compile`. */
+case class ScalaJsExport(
+    moduleKind: String // NoModule, ESModule, CommonJSModule
+)
+object ScalaJsExport {
+  implicit val rw: ReadWriter[ScalaJsExport] = macroRW
+}
+
+/** From `nativeConfig` in `Compile`. */
+case class ScalaNativeExport(
+    multithreading: Option[Boolean], // None if not set: Scala Native decides
+    gc: String, // none, boehm, immix, commix
+    mode: String, // debug, release-fast, release-size, release-full
+    lto: String // none, thin, full
+)
+object ScalaNativeExport {
+  implicit val rw: ReadWriter[ScalaNativeExport] = macroRW
 }
 
 case class DependencyExport(

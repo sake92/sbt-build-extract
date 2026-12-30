@@ -21,7 +21,7 @@ jobs:
       - run: sbt 'plugin / scripted'
       # cross-platform uses projectMatrix, which is built in only in sbt 2
       - name: Test the sbt 1 plugin
-        run: sbt '++2.12.18; plugin / scripted sbt-build-extract/cross-scala'
+        run: sbt '++2.12.18; plugin / scripted sbt-build-extract/cross-scala sbt-build-extract/platform-settings'
   publish-snapshots:
     name: Publish Snapshots
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
