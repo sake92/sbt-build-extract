@@ -69,6 +69,8 @@ case class ProjectExport(
     scalaVersion: String,
     scalacOptions: Seq[String],
     semanticdbEnabled: Boolean,
+    compileOrder: String, // Mixed, JavaThenScala, ScalaThenJava
+    isSbtPlugin: Boolean,
     testJavacOptions: Seq[String],
     testScalacOptions: Seq[String],
     scalaJs: Option[ScalaJsExport], // None if not a Scala.js project
@@ -85,6 +87,10 @@ case class ProjectExport(
     testManagedSourceDirs: Seq[String],
     managedSources: Seq[String],
     testManagedSources: Seq[String],
+    managedResourceDirs: Seq[String],
+    testManagedResourceDirs: Seq[String],
+    managedResources: Seq[String], // made by resourceGenerators
+    testManagedResources: Seq[String],
     plugins: Seq[String],
     // publish stuff
     organization: String, // groupId
