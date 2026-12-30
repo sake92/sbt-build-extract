@@ -39,12 +39,17 @@ lazy val options = (project in file("options"))
     Compile / doc / scalacOptions += "-in-doc",
     Compile / javacOptions += "-javac-in-compile",
     Test / scalacOptions += "-in-test",
-    Test / javacOptions += "-javac-in-test"
+    Test / javacOptions += "-javac-in-test",
+    javaOptions += "-Din=project",
+    Test / fork := true,
+    Test / javaOptions += "-Din=test"
   )
 
 lazy val compilerPlugin213 = (project in file("compiler-plugin"))
   .settings(
     addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
+    Test / skip := true,
+    Test / javaOptions += (sys.error("these options fail"): String),
     Compile / scalacOptions += "-in-compile"
   )
 

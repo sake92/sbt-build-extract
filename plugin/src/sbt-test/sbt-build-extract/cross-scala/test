@@ -30,3 +30,7 @@ $ exec grep -q '"scalacOptions":\["-in-compile"\],"semanticdbEnabled":false' tar
 $ exec grep -q '"name":"better-monadic-for".*"configurations":"plugin->default(compile)"' target/build-export/compilerPlugin213_2.13.16.json
 # sbt also uses the options in Compile for tests, but not those in Compile / compile
 $ exec grep -q '"testJavacOptions":\["-javac-in-compile","-javac-in-test"\],"testScalacOptions":\["-in-project","-in-compile","-in-test"\]' target/build-export/options_3.3.6.json
+
+$ exec grep -q '"testFork":true,"testJavaOptions":\["-Din=project","-Din=test"\],"testSkip":false' target/build-export/options_3.3.6.json
+$ exec grep -q '"testFork":false,"testJavaOptions":\[\],"testSkip":true' target/build-export/compilerPlugin213_2.13.16.json
+$ exec grep -q '"testFork":false,"testJavaOptions":\[\],"testSkip":false' target/build-export/core_3.3.6.json

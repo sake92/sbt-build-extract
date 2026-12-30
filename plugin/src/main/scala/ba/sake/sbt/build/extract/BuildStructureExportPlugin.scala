@@ -155,6 +155,14 @@ object BuildStructureExportPlugin extends AutoPlugin {
             "Test"
           )
 
+          // can depend on other tasks, e.g. on a classpath
+          val testJavaOptionsValue = toEither((projectRef / Test / test / javaOptions).result.value) match {
+            case Right(options) => options
+            case Left(_) => // sbt logs the reason
+              log.warn(s"Failed to get javaOptions of ${project.id} in Test")
+              Seq.empty[String]
+          }
+
           val scalaJsValue = PlatformSettings.scalaJs(project, projectRef).value
           val scalaNativeValue = PlatformSettings.scalaNative(project, projectRef).value
 
@@ -170,6 +178,9 @@ object BuildStructureExportPlugin extends AutoPlugin {
             isSbtPlugin = (projectRef / sbtPlugin).value,
             testJavacOptions = (projectRef / Test / compile / javacOptions).value,
             testScalacOptions = testScalacOptionsValue,
+            testFork = (projectRef / Test / test / fork).value,
+            testJavaOptions = testJavaOptionsValue,
+            testSkip = (projectRef / Test / skip).value,
             scalaJs = scalaJsValue,
             scalaNative = scalaNativeValue,
             interProjectDependencies = interProjectDependencies,
