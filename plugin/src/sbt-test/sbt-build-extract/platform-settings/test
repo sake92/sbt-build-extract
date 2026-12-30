@@ -1,0 +1,7 @@
+> exportAllBuildStructures
+
+$ exec grep -q '"scalaJs":null,"scalaNative":null' target/build-export/jvm_3.3.6.json
+$ exec grep -q '"scalaJs":{"moduleKind":"NoModule"},"scalaNative":null' target/build-export/js_3.3.6.json
+$ exec grep -q '"scalaJs":{"moduleKind":"ESModule"},"scalaNative":null' target/build-export/jsModule_3.3.6.json
+$ exec grep -q '"scalaJs":null,"scalaNative":{"multithreading":null,"gc":"immix","mode":"debug","lto":"none"}' target/build-export/native_3.3.6.json
+$ exec grep -q '"scalaJs":null,"scalaNative":{"multithreading":true,"gc":"commix","mode":"release-fast","lto":"thin"}' target/build-export/nativeThreads_3.3.6.json

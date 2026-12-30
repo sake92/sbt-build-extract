@@ -151,6 +151,9 @@ object BuildStructureExportPlugin extends AutoPlugin {
             "Test"
           )
 
+          val scalaJsValue = PlatformSettings.scalaJs(project, projectRef).value
+          val scalaNativeValue = PlatformSettings.scalaNative(project, projectRef).value
+
           val projectExport = ProjectExport(
             id = project.id,
             base = project.base.getAbsolutePath,
@@ -161,6 +164,8 @@ object BuildStructureExportPlugin extends AutoPlugin {
             semanticdbEnabled = (projectRef / Compile / semanticdbEnabled).value,
             testJavacOptions = (projectRef / Test / compile / javacOptions).value,
             testScalacOptions = testScalacOptionsValue,
+            scalaJs = scalaJsValue,
+            scalaNative = scalaNativeValue,
             interProjectDependencies = interProjectDependencies,
             externalDependencies = externalDependencies,
             repositories = repositories,
