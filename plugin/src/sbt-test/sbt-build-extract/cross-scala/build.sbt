@@ -20,6 +20,25 @@ lazy val core = (project in file("core"))
 // not aggregated, and for one version only
 lazy val scala2Only = (project in file("scala2-only")).dependsOn(core)
 
+lazy val options = (project in file("options"))
+  .settings(
+    scalaVersion := "3.3.6",
+    semanticdbEnabled := true,
+    scalacOptions += "-in-project",
+    Compile / scalacOptions += "-in-compile",
+    Compile / compile / scalacOptions += "-in-compile-task",
+    // as Scala Native does
+    Compile / scalacOptions += s"-P:scalanative:positionRelativizationPaths:${baseDirectory.value}",
+    Compile / doc / scalacOptions += "-in-doc",
+    Compile / javacOptions += "-javac-in-compile"
+  )
+
+lazy val compilerPlugin213 = (project in file("compiler-plugin"))
+  .settings(
+    addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
+    Compile / scalacOptions += "-in-compile"
+  )
+
 lazy val root = (project in file(".")).aggregate(core)
 
 lazy val check = taskKey[Unit]("Checks the generated file of each Scala version")

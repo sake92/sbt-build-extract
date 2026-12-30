@@ -125,13 +125,25 @@ object BuildStructureExportPlugin extends AutoPlugin {
           val managedSourcesValue = generated(toEither((projectRef / Compile / managedSources).result.value), "main")
           val testManagedSourcesValue = generated(toEither((projectRef / Test / managedSources).result.value), "test")
 
+          // What the compiler gets: builds also set options in `Compile` or `Compile / compile`. sbt looks for compiler
+          // plugins in the resolved dependencies there, which shouldn't fail the export either.
+          val semanticdbOptionsValue = (projectRef / Compile / compile / semanticdbOptions).value
+          val projectScalacOptions = (projectRef / scalacOptions).value
+          val scalacOptionsValue = toEither((projectRef / Compile / compile / scalacOptions).result.value) match {
+            case Right(options) => withoutSbtOptions(options, semanticdbOptionsValue)
+            case Left(_) => // sbt logs the reason
+              log.warn(s"Failed to get scalacOptions of ${project.id} in Compile, only exporting those of the project")
+              projectScalacOptions
+          }
+
           val projectExport = ProjectExport(
             id = project.id,
             base = project.base.getAbsolutePath,
             name = (projectRef / name).value,
-            javacOptions = (projectRef / javacOptions).value,
+            javacOptions = (projectRef / Compile / compile / javacOptions).value,
             scalaVersion = (projectRef / scalaVersion).value,
-            scalacOptions = (projectRef / scalacOptions).value,
+            scalacOptions = scalacOptionsValue,
+            semanticdbEnabled = (projectRef / Compile / semanticdbEnabled).value,
             interProjectDependencies = interProjectDependencies,
             externalDependencies = externalDependencies,
             repositories = repositories,
@@ -175,6 +187,13 @@ object BuildStructureExportPlugin extends AutoPlugin {
     case CrossVersion.Disabled    => CrossVersionExport.Disabled
     case _                        => CrossVersionExport.Unknown
   }
+
+  // the JARs of compiler plugins, which are in `externalDependencies`, and the source directories of Scala Native projects
+  private val sbtOptionPrefixes = Seq("-Xplugin:", "-P:scalanative:positionRelativizationPaths:")
+
+  /** Without what sbt and its plugins add for their own settings, like `semanticdbEnabled`: it has paths of this machine. */
+  private def withoutSbtOptions(options: Seq[String], semanticdbOptions: Seq[String]): Seq[String] =
+    options.diff(semanticdbOptions).filterNot(option => sbtOptionPrefixes.exists(prefix => option.startsWith(prefix)))
 
   private def binaryScalaVersion(version: String): String = {
     if (version.startsWith("3.")) "3"
