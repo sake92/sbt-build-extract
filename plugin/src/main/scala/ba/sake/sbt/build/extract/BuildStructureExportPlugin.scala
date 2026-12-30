@@ -128,13 +128,28 @@ object BuildStructureExportPlugin extends AutoPlugin {
           // What the compiler gets: builds also set options in `Compile` or `Compile / compile`. sbt looks for compiler
           // plugins in the resolved dependencies there, which shouldn't fail the export either.
           val semanticdbOptionsValue = (projectRef / Compile / compile / semanticdbOptions).value
+          val testSemanticdbOptionsValue = (projectRef / Test / compile / semanticdbOptions).value
           val projectScalacOptions = (projectRef / scalacOptions).value
-          val scalacOptionsValue = toEither((projectRef / Compile / compile / scalacOptions).result.value) match {
-            case Right(options) => withoutSbtOptions(options, semanticdbOptionsValue)
+          def compilerOptions(
+              result: Either[Incomplete, Seq[String]],
+              semanticdbOptions: Seq[String],
+              scope: String
+          ): Seq[String] = result match {
+            case Right(options) => withoutSbtOptions(options, semanticdbOptions)
             case Left(_) => // sbt logs the reason
-              log.warn(s"Failed to get scalacOptions of ${project.id} in Compile, only exporting those of the project")
+              log.warn(s"Failed to get scalacOptions of ${project.id} in $scope, only exporting those of the project")
               projectScalacOptions
           }
+          val scalacOptionsValue = compilerOptions(
+            toEither((projectRef / Compile / compile / scalacOptions).result.value),
+            semanticdbOptionsValue,
+            "Compile"
+          )
+          val testScalacOptionsValue = compilerOptions(
+            toEither((projectRef / Test / compile / scalacOptions).result.value),
+            testSemanticdbOptionsValue,
+            "Test"
+          )
 
           val projectExport = ProjectExport(
             id = project.id,
@@ -144,6 +159,8 @@ object BuildStructureExportPlugin extends AutoPlugin {
             scalaVersion = (projectRef / scalaVersion).value,
             scalacOptions = scalacOptionsValue,
             semanticdbEnabled = (projectRef / Compile / semanticdbEnabled).value,
+            testJavacOptions = (projectRef / Test / compile / javacOptions).value,
+            testScalacOptions = testScalacOptionsValue,
             interProjectDependencies = interProjectDependencies,
             externalDependencies = externalDependencies,
             repositories = repositories,

@@ -69,6 +69,8 @@ case class ProjectExport(
     scalaVersion: String,
     scalacOptions: Seq[String],
     semanticdbEnabled: Boolean,
+    testJavacOptions: Seq[String],
+    testScalacOptions: Seq[String],
     interProjectDependencies: Seq[InterProjectDependencyExport],
     externalDependencies: Seq[DependencyExport],
     repositories: Seq[String], // custom maven repos

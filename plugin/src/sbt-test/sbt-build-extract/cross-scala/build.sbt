@@ -30,7 +30,9 @@ lazy val options = (project in file("options"))
     // as Scala Native does
     Compile / scalacOptions += s"-P:scalanative:positionRelativizationPaths:${baseDirectory.value}",
     Compile / doc / scalacOptions += "-in-doc",
-    Compile / javacOptions += "-javac-in-compile"
+    Compile / javacOptions += "-javac-in-compile",
+    Test / scalacOptions += "-in-test",
+    Test / javacOptions += "-javac-in-test"
   )
 
 lazy val compilerPlugin213 = (project in file("compiler-plugin"))
