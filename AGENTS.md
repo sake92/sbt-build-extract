@@ -48,7 +48,7 @@ By default `crossScalaVersions` is just the project's `scalaVersion`, so setting
 
 When iterating `project.dependencies`, `dep.project` is a `ProjectRef` (not a String). Use `dep.project.project` to get the project ID string.
 
-### Compiler options: read them in `Compile / compile`
+### Compiler options: read them in `Compile / compile` and `Test / compile`
 
 That is what the compiler gets; `projectRef / scalacOptions` misses options set in `Compile`. sbt also adds its own there, with paths of this machine: compiler plugin JARs, SemanticDB and Scala Native source directories. `withoutSbtOptions` removes them. Reading them resolves the dependencies, so there is a fallback to the options of the project.
 

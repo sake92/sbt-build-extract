@@ -112,6 +112,12 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
         "-Wunused:all"
     ],
     "semanticdbEnabled": false,
+    "testJavacOptions": [],
+    "testScalacOptions": [
+        "-deprecation",
+        "-Yretain-trees",
+        "-Wunused:all"
+    ],
     "scalaVersion": "3.3.4",
     "scmInfo": {
         "browseUrl": "https://github.com/sake92/hepek",
