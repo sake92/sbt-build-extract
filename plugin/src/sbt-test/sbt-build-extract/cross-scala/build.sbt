@@ -24,7 +24,7 @@ lazy val core = (project in file("core"))
   )
 
 // not aggregated, and for one version only
-lazy val scala2Only = (project in file("scala2-only")).dependsOn(core)
+lazy val scala2Only = (project in file("scala2-only")).dependsOn(core).settings(publishArtifact := false)
 
 lazy val options = (project in file("options"))
   .settings(
@@ -40,6 +40,7 @@ lazy val options = (project in file("options"))
     Compile / javacOptions += "-javac-in-compile",
     Test / scalacOptions += "-in-test",
     Test / javacOptions += "-javac-in-test",
+    Compile / packageBin / packageOptions += Package.ManifestAttributes("Automatic-Module-Name" -> "org.example.options"),
     javaOptions += "-Din=project",
     Test / fork := true,
     Test / javaOptions += "-Din=test"
@@ -48,6 +49,7 @@ lazy val options = (project in file("options"))
 lazy val compilerPlugin213 = (project in file("compiler-plugin"))
   .settings(
     addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
+    publish / skip := true,
     Test / skip := true,
     Test / javaOptions += (sys.error("these options fail"): String),
     Compile / scalacOptions += "-in-compile"

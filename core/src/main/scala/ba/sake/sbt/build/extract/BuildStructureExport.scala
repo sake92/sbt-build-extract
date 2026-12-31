@@ -98,6 +98,9 @@ case class ProjectExport(
     testManagedResources: Seq[String],
     plugins: Seq[String],
     // publish stuff
+    // `publish / skip`, or `publishArtifact` is false
+    publishSkip: Boolean,
+    automaticModuleName: Option[String], // in the manifest of the JAR
     organization: String, // groupId
     artifactName: String,
     artifactType: String, // jar, war ..

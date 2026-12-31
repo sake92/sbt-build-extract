@@ -1,5 +1,6 @@
 package ba.sake.sbt.build.extract
 
+import java.util.jar.Attributes
 import sbt.*
 import sbt.Keys.*
 
@@ -12,6 +13,11 @@ private[extract] object PluginCompat {
 
   def licenseExport(license: License): LicenseExport =
     LicenseExport(name = license.spdxId, url = license.uri.toString)
+
+  def manifestAttributes(option: PackageOption): Seq[(Attributes.Name, String)] = option match {
+    case PackageOption.ManifestAttributes(attributes*) => attributes
+    case _                                             => Seq.empty
+  }
 
   def toEither[A](result: Result[A]): Either[Incomplete, A] = result.toEither
 

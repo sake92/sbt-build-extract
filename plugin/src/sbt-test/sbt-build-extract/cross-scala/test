@@ -34,3 +34,8 @@ $ exec grep -q '"testJavacOptions":\["-javac-in-compile","-javac-in-test"\],"tes
 $ exec grep -q '"testFork":true,"testJavaOptions":\["-Din=project","-Din=test"\],"testSkip":false' target/build-export/options_3.3.6.json
 $ exec grep -q '"testFork":false,"testJavaOptions":\[\],"testSkip":true' target/build-export/compilerPlugin213_2.13.16.json
 $ exec grep -q '"testFork":false,"testJavaOptions":\[\],"testSkip":false' target/build-export/core_3.3.6.json
+
+$ exec grep -q '"publishSkip":false,"automaticModuleName":"org.example.options"' target/build-export/options_3.3.6.json
+$ exec grep -q '"publishSkip":true,"automaticModuleName":null' target/build-export/compilerPlugin213_2.13.16.json
+$ exec grep -q '"publishSkip":true' target/build-export/scala2Only_2.13.16.json
+$ exec grep -q '"publishSkip":false,"automaticModuleName":null' target/build-export/core_3.3.6.json
