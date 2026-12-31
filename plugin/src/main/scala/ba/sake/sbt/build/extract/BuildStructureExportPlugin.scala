@@ -219,6 +219,7 @@ object BuildStructureExportPlugin extends AutoPlugin {
             artifactType = artifactValue.`type`,
             artifactClassifier = artifactValue.classifier,
             version = (projectRef / version).value,
+            versionScheme = (projectRef / versionScheme).value,
             description = descriptionValue,
             homepage = (projectRef / homepage).value.map(_.toString),
             developers = developerExports,

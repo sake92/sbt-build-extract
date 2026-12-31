@@ -41,3 +41,6 @@ $ exec grep -q '"publishSkip":false,"automaticModuleName":"org.example.options"'
 $ exec grep -q '"publishSkip":true,"automaticModuleName":null' target/build-export/compilerPlugin213_2.13.16.json
 $ exec grep -q '"publishSkip":true' target/build-export/scala2Only_2.13.16.json
 $ exec grep -q '"publishSkip":false,"automaticModuleName":null' target/build-export/core_3.3.6.json
+
+$ exec grep -q '"versionScheme":"early-semver"' target/build-export/options_3.3.6.json
+$ exec grep -q '"versionScheme":null' target/build-export/core_3.3.6.json

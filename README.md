@@ -135,6 +135,7 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
         "connection": "scm:git:git@github.com:sake92/hepek.git",
         "devConnection": null
     },
-    "version": "0.0.1-SNAPSHOT"
+    "version": "0.0.1-SNAPSHOT",
+    "versionScheme": "early-semver"
 }
 ```
