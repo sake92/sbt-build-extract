@@ -139,7 +139,8 @@ case class DependencyExport(
     organization: String, // groupId
     name: String, // artifactName
     revision: String, // version
-    extraAttributes: Map[String, String], // type, classifier ..
+    extraAttributes: Map[String, String],
+    artifacts: Seq[DependencyArtifactExport], // explicit ones, e.g. from `classifier`. Empty means the main JAR
     configurations: Option[String], // provided, test ..
     excludes: Seq[DependencyExcludeExport],
     crossVersion: CrossVersionExport,
@@ -151,6 +152,16 @@ case class DependencyExport(
 )
 object DependencyExport {
   implicit val rw: ReadWriter[DependencyExport] = macroRW
+}
+
+case class DependencyArtifactExport(
+    name: String,
+    artifactType: String, // jar, test-jar ..
+    extension: String,
+    classifier: Option[String] // tests, sources ..
+)
+object DependencyArtifactExport {
+  implicit val rw: ReadWriter[DependencyArtifactExport] = macroRW
 }
 
 case class DependencyExcludeExport(

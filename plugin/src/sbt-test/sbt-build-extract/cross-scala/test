@@ -11,6 +11,8 @@ $ exec grep -q '"-cross"' target/build-export/core_3.3.6.json
 
 $ exec grep -q '"name":"shapeless".*"crossVersion":"for3Use2_13","platformOpt":null' target/build-export/core_3.3.6.json
 $ exec grep -q '"name":"js-lib".*"crossVersion":"for3Use2_13","platformOpt":"ScalaJS"' target/build-export/core_3.3.6.json
+$ exec grep -Eq '"name":"with-tests"[^}]*"extraAttributes":\{\},"artifacts":\[\{"name":"with-tests","artifactType":"jar","extension":"jar","classifier":"tests"\}\]' target/build-export/core_3.3.6.json
+$ exec grep -Eq '"name":"shapeless"[^}]*"extraAttributes":\{\},"artifacts":\[\]' target/build-export/core_3.3.6.json
 
 # generated sources, and a generator that fails doesn't fail the export
 > check

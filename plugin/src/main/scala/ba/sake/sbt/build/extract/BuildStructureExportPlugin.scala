@@ -106,6 +106,9 @@ object BuildStructureExportPlugin extends AutoPlugin {
                 revision = dep.revision,
                 crossVersion = crossVersionExport(dep.crossVersion),
                 extraAttributes = dep.extraAttributes,
+                artifacts = dep.explicitArtifacts.map { a =>
+                  DependencyArtifactExport(name = a.name, artifactType = a.`type`, extension = a.extension, classifier = a.classifier)
+                },
                 excludes = excludes,
                 configurations = dep.configurations,
                 platformOpt = platformExport(dep, platformValue),
