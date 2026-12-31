@@ -106,6 +106,7 @@ case class ProjectExport(
     artifactType: String, // jar, war ..
     artifactClassifier: Option[String], // sources, javadoc ..
     version: String,
+    versionScheme: Option[String], // early-semver, semver-spec, pvp, strict, always
     description: String,
     homepage: Option[String],
     developers: Seq[DeveloperExport],

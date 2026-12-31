@@ -30,6 +30,7 @@ lazy val scala2Only = (project in file("scala2-only")).dependsOn(core).settings(
 lazy val options = (project in file("options"))
   .settings(
     scalaVersion := "3.3.6",
+    versionScheme := Some("early-semver"),
     semanticdbEnabled := true,
     compileOrder := CompileOrder.JavaThenScala,
     scalacOptions += "-in-project",
