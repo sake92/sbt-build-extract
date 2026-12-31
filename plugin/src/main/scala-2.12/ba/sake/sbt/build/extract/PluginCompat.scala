@@ -1,5 +1,6 @@
 package ba.sake.sbt.build.extract
 
+import java.util.jar.Attributes
 import sbt._
 
 /** What differs in sbt 1. */
@@ -16,6 +17,11 @@ private[extract] object PluginCompat {
 
   def licenseExport(license: (String, URL)): LicenseExport =
     LicenseExport(name = license._1, url = license._2.toString)
+
+  def manifestAttributes(option: PackageOption): Seq[(Attributes.Name, String)] = option match {
+    case Package.ManifestAttributes(attributes @ _*) => attributes
+    case _                                           => Seq.empty
+  }
 
   def toEither[A](result: Result[A]): Either[Incomplete, A] = result.toEither
 

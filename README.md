@@ -40,6 +40,7 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
     "artifactClassifier": null,
     "artifactName": "hepek",
     "artifactType": "jar",
+    "automaticModuleName": null,
     "base": "/projects/hepek",
     "description": "Hepek SSG",
     "developers": [
@@ -103,6 +104,7 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
     ],
     "name": "hepek",
     "organization": "ba.sake",
+    "publishSkip": false,
     "repositories": [
       "https://oss.sonatype.org/content/repositories/snapshots"
     ],

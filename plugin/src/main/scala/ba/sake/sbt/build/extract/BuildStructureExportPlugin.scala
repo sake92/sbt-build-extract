@@ -163,6 +163,13 @@ object BuildStructureExportPlugin extends AutoPlugin {
               Seq.empty[String]
           }
 
+          val automaticModuleNameValue = toEither((projectRef / Compile / packageBin / packageOptions).result.value) match {
+            case Right(options) => manifestAttribute(options, "Automatic-Module-Name")
+            case Left(_) => // sbt logs the reason
+              log.warn(s"Failed to get packageOptions of ${project.id}")
+              None
+          }
+
           val scalaJsValue = PlatformSettings.scalaJs(project, projectRef).value
           val scalaNativeValue = PlatformSettings.scalaNative(project, projectRef).value
 
@@ -200,6 +207,8 @@ object BuildStructureExportPlugin extends AutoPlugin {
             testManagedResources = testManagedResourcesValue,
             plugins = project.autoPlugins.map(_.label),
             // publish stuff
+            publishSkip = (projectRef / publish / skip).value || !(projectRef / Compile / packageBin / publishArtifact).value,
+            automaticModuleName = automaticModuleNameValue,
             organization = (projectRef / organization).value,
             artifactName = artifactValue.name,
             artifactType = artifactValue.`type`,
@@ -218,6 +227,9 @@ object BuildStructureExportPlugin extends AutoPlugin {
       }.value
     }
   )
+
+  private def manifestAttribute(options: Seq[PackageOption], name: String): Option[String] =
+    options.flatMap(PluginCompat.manifestAttributes).collectFirst { case (key, value) if key.toString == name => value }
 
   @scala.annotation.nowarn("cat=deprecation")
   private def crossVersionExport(cv: sbt.librarymanagement.CrossVersion): CrossVersionExport = cv match {
