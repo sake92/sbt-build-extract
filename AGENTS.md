@@ -56,6 +56,10 @@ Every exported build would download them, maybe in other versions than it uses. 
 
 That is what the compiler gets; `projectRef / scalacOptions` misses options set in `Compile`. sbt also adds its own there, with paths of this machine: compiler plugin JARs, SemanticDB and Scala Native source directories. `withoutSbtOptions` removes them. Reading them resolves the dependencies, so there is a fallback to the options of the project.
 
+### The export must not compile the build
+
+It would be slow, and fail for builds that don't compile. Many sbt tasks compile without saying so: `packageOptions` needs `mainClass`, which sbt looks for in the compiled classes. `exportAllBuildStructures` sets it to `None`. The `cross-scala` test has a source file that doesn't compile, to notice this.
+
 ### platformOpt: use sbt 2 platform metadata, not `dep.name`
 
 In sbt 2, `ModuleID.platformOpt` and the project `platform` setting identify Scala.js and Scala Native dependencies. The exporter retains the `CrossVersion.prefix`/`suffix` fallback for older metadata:

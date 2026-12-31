@@ -40,7 +40,9 @@ object BuildStructureExportPlugin extends AutoPlugin {
             Seq(
               ref / scalaVersion := v,
               ref / scalaBinaryVersion := binaryScalaVersion(v),
-              ref / crossScalaVersions := versions
+              ref / crossScalaVersions := versions,
+              // packageOptions needs it, and sbt compiles the project to find it
+              ref / Compile / packageBin / mainClass := Def.uncached(None)
             )
           }
           val newState = extracted.appendWithSession(settings, st)
