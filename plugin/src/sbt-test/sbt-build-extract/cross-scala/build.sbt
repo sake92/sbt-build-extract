@@ -7,6 +7,7 @@ lazy val core = (project in file("core"))
     scalacOptions ++= (if (crossScalaVersions.value.forall(_.startsWith("3."))) Seq("-only-scala3") else Seq("-cross")),
     libraryDependencies ++= Seq(
       ("com.chuusai" %% "shapeless" % "2.3.13").cross(CrossVersion.for3Use2_13),
+      ("org.example" % "with-tests" % "1.0.0" % Test).classifier("tests"),
       ("org.example" %% "js-lib" % "1.0.0").cross(CrossVersion.for3Use2_13With("sjs1_", ""))
     ),
     Compile / sourceGenerators += Def.task {
