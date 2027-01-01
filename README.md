@@ -128,6 +128,7 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
     ],
     "testFork": false,
     "testJavaOptions": [],
+    "testBaseDirectory": "/home/user/projects/hepek/hepek-core",
     "testSkip": false,
     "scalaVersion": "3.3.4",
     "scmInfo": {

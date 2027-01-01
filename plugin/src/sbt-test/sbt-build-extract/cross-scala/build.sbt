@@ -45,6 +45,7 @@ lazy val options = (project in file("options"))
     Compile / packageBin / packageOptions += Package.ManifestAttributes("Automatic-Module-Name" -> "org.example.options"),
     javaOptions += "-Din=project",
     Test / fork := true,
+    Test / baseDirectory := (LocalRootProject / baseDirectory).value,
     Test / javaOptions += "-Din=test"
   )
 
