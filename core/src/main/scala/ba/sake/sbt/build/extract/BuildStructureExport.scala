@@ -76,6 +76,8 @@ case class ProjectExport(
     // sbt only uses the javaOptions if it forks the tests
     testFork: Boolean,
     testJavaOptions: Seq[String],
+    // where sbt starts the forked tests
+    testBaseDirectory: String,
     // `Test / skip`, the tests are neither compiled nor run
     testSkip: Boolean,
     scalaJs: Option[ScalaJsExport], // None if not a Scala.js project

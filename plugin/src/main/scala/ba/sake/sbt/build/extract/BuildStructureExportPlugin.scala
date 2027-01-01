@@ -192,6 +192,7 @@ object BuildStructureExportPlugin extends AutoPlugin {
             testScalacOptions = testScalacOptionsValue,
             testFork = (projectRef / Test / test / fork).value,
             testJavaOptions = testJavaOptionsValue,
+            testBaseDirectory = (projectRef / Test / test / baseDirectory).value.getAbsolutePath,
             testSkip = (projectRef / Test / skip).value,
             scalaJs = scalaJsValue,
             scalaNative = scalaNativeValue,
