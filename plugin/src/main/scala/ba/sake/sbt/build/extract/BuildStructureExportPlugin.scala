@@ -42,7 +42,9 @@ object BuildStructureExportPlugin extends AutoPlugin {
               ref / scalaBinaryVersion := binaryScalaVersion(v),
               ref / crossScalaVersions := versions,
               // packageOptions needs it, and sbt compiles the project to find it
-              ref / Compile / packageBin / mainClass := Def.uncached(None)
+              ref / Compile / packageBin / mainClass := Def.uncached(None),
+              // sbt compiles the project to find them, and uses them if the build doesn't set mainClass
+              ref / Compile / discoveredMainClasses := Def.uncached(Seq.empty[String])
             )
           }
           val newState = extracted.appendWithSession(settings, st)
@@ -168,6 +170,20 @@ object BuildStructureExportPlugin extends AutoPlugin {
               Seq.empty[String]
           }
 
+          val runJavaOptionsValue = toEither((projectRef / Compile / run / javaOptions).result.value) match {
+            case Right(options) => options
+            case Left(_) => // sbt logs the reason
+              log.warn(s"Failed to get javaOptions of ${project.id} in run")
+              Seq.empty[String]
+          }
+          val mainClassValue = toEither((projectRef / Compile / run / mainClass).result.value) match {
+            case Right(value) => value
+            case Left(_) => // sbt logs the reason
+              log.warn(s"Failed to get mainClass of ${project.id}")
+              None
+          }
+          val configurationsValue = ConfigurationSettings.exports(project, projectRef).value
+
           val automaticModuleNameValue = toEither((projectRef / Compile / packageBin / packageOptions).result.value) match {
             case Right(options) => manifestAttribute(options, "Automatic-Module-Name")
             case Left(_) => // sbt logs the reason
@@ -188,12 +204,16 @@ object BuildStructureExportPlugin extends AutoPlugin {
             semanticdbEnabled = (projectRef / Compile / semanticdbEnabled).value,
             compileOrder = (projectRef / Compile / compile / compileOrder).value.toString,
             isSbtPlugin = (projectRef / sbtPlugin).value,
+            mainClass = mainClassValue,
+            runFork = (projectRef / Compile / run / fork).value,
+            runJavaOptions = runJavaOptionsValue,
             testJavacOptions = (projectRef / Test / compile / javacOptions).value,
             testScalacOptions = testScalacOptionsValue,
             testFork = (projectRef / Test / test / fork).value,
             testJavaOptions = testJavaOptionsValue,
             testBaseDirectory = (projectRef / Test / test / baseDirectory).value.getAbsolutePath,
             testSkip = (projectRef / Test / skip).value,
+            configurations = configurationsValue,
             scalaJs = scalaJsValue,
             scalaNative = scalaNativeValue,
             interProjectDependencies = interProjectDependencies,
@@ -254,7 +274,7 @@ object BuildStructureExportPlugin extends AutoPlugin {
   private val sbtOptionPrefixes = Seq("-Xplugin:", "-P:scalanative:positionRelativizationPaths:")
 
   /** Without what sbt and its plugins add for their own settings, like `semanticdbEnabled`: it has paths of this machine. */
-  private def withoutSbtOptions(options: Seq[String], semanticdbOptions: Seq[String]): Seq[String] =
+  private[extract] def withoutSbtOptions(options: Seq[String], semanticdbOptions: Seq[String]): Seq[String] =
     options.diff(semanticdbOptions).filterNot(option => sbtOptionPrefixes.exists(prefix => option.startsWith(prefix)))
 
   private def binaryScalaVersion(version: String): String = {

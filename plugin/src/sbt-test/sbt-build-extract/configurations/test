@@ -1,0 +1,14 @@
+# `app` doesn't compile, the export must not need that
+> exportAllBuildStructures
+
+$ exec grep -q '"mainClass":"app.Main","runFork":true,"runJavaOptions":\["-Din=run"\]' target/build-export/app_3.3.6.json
+$ exec grep -q '"mainClass":null,"runFork":false,"runJavaOptions":\[\]' target/build-export/lib_3.3.6.json
+
+$ exec grep -Eq '"name":"it","extendsConfigurations":\["runtime","compile"\],"isTest":true,"sourceDirs":\[[^]]*/app/src/it/scala"' target/build-export/app_3.3.6.json
+$ exec grep -Eq '"resourceDirs":\["[^"]*/app/src/it/resources"\],"javacOptions":\[\],"scalacOptions":\["-in-it"\],"fork":true,"javaOptions":\["-Din=it"\],"baseDirectory":"[^"]*/app"' target/build-export/app_3.3.6.json
+$ exec grep -Eq '"name":"benchmark","extendsConfigurations":\["test","runtime","compile"\],"isTest":false,"sourceDirs":\[[^]]*/app/src/benchmark/scala"' target/build-export/app_3.3.6.json
+$ exec grep -q '"javaOptions":\["-Din=test","-Din=benchmark"\]' target/build-export/app_3.3.6.json
+
+# without their own source files
+$ exec sh -c '! grep -Eq "\"name\":\"(slow|empty|tool)\"" target/build-export/app_3.3.6.json'
+$ exec grep -q '"configurations":\[\]' target/build-export/lib_3.3.6.json

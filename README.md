@@ -120,6 +120,9 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
     "semanticdbEnabled": false,
     "compileOrder": "Mixed",
     "isSbtPlugin": false,
+    "mainClass": null,
+    "runFork": false,
+    "runJavaOptions": [],
     "testJavacOptions": [],
     "testScalacOptions": [
         "-deprecation",
@@ -130,6 +133,20 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
     "testJavaOptions": [],
     "testBaseDirectory": "/home/user/projects/hepek/hepek-core",
     "testSkip": false,
+    "configurations": [
+        {
+          "name": "it",
+          "extendsConfigurations": ["runtime", "compile"],
+          "isTest": true,
+          "sourceDirs": ["/home/user/projects/hepek/hepek-core/src/it/scala"],
+          "resourceDirs": ["/home/user/projects/hepek/hepek-core/src/it/resources"],
+          "javacOptions": [],
+          "scalacOptions": [],
+          "fork": false,
+          "javaOptions": [],
+          "baseDirectory": "/home/user/projects/hepek/hepek-core"
+        }
+    ],
     "scalaVersion": "3.3.4",
     "scmInfo": {
         "browseUrl": "https://github.com/sake92/hepek",

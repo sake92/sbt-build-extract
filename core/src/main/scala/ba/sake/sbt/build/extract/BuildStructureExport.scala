@@ -71,6 +71,10 @@ case class ProjectExport(
     semanticdbEnabled: Boolean,
     compileOrder: String, // Mixed, JavaThenScala, ScalaThenJava
     isSbtPlugin: Boolean,
+    mainClass: Option[String], // None if the build doesn't set it
+    // sbt only uses the javaOptions if it forks `run`
+    runFork: Boolean,
+    runJavaOptions: Seq[String],
     testJavacOptions: Seq[String],
     testScalacOptions: Seq[String],
     // sbt only uses the javaOptions if it forks the tests
@@ -80,6 +84,8 @@ case class ProjectExport(
     testBaseDirectory: String,
     // `Test / skip`, the tests are neither compiled nor run
     testSkip: Boolean,
+    // other than Compile and Test, only those with their own source files
+    configurations: Seq[ConfigurationExport],
     scalaJs: Option[ScalaJsExport], // None if not a Scala.js project
     scalaNative: Option[ScalaNativeExport], // None if not a Scala Native project
     interProjectDependencies: Seq[InterProjectDependencyExport],
@@ -117,6 +123,26 @@ case class ProjectExport(
 )
 object ProjectExport {
   implicit val rw: ReadWriter[ProjectExport] = macroRW
+}
+
+/** A custom configuration, e.g. `config("benchmark") extend Test`. Its dependencies are in `externalDependencies` and
+  * `interProjectDependencies`, with its name in their configurations.
+  */
+case class ConfigurationExport(
+    name: String,
+    extendsConfigurations: Seq[String], // also indirectly
+    isTest: Boolean, // has its own test settings, e.g. from `inConfig(Benchmark)(Defaults.testSettings)`
+    sourceDirs: Seq[String], // without generated sources
+    resourceDirs: Seq[String],
+    javacOptions: Seq[String],
+    scalacOptions: Seq[String],
+    // of its `test` if `isTest`, else of its `run`
+    fork: Boolean,
+    javaOptions: Seq[String],
+    baseDirectory: String
+)
+object ConfigurationExport {
+  implicit val rw: ReadWriter[ConfigurationExport] = macroRW
 }
 
 /** From `scalaJSLinkerConfig` in `Compile`. */
