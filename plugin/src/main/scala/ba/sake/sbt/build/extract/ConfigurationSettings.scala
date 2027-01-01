@@ -5,21 +5,26 @@ import sbt.Keys._
 
 import PluginCompat._
 
-/** Exports configurations other than `Compile` and `Test`, e.g. `config("benchmark") extend Test`. */
+/** Exports `Compile`, `Test`, and other configurations that have their own source files, e.g.
+  * `config("benchmark") extend Test`.
+  */
 private[extract] object ConfigurationSettings {
 
+  // `Runtime`, `Provided` and `Optional` never have their own sources
   private val standardNames = Set("compile", "test", "runtime", "provided", "optional")
 
-  def exports(project: ResolvedProject, projectRef: ProjectRef): Def.Initialize[Task[Seq[ConfigurationExport]]] =
-    project.configurations
+  def exports(project: ResolvedProject, projectRef: ProjectRef): Def.Initialize[Task[Seq[ConfigurationExport]]] = {
+    val standard = Seq(Compile, Test).map(c => configurationExport(project, projectRef, c))
+    val custom = project.configurations
       .filterNot(c => standardNames.contains(c.name))
-      .map(c => configurationExport(project, projectRef, c))
-      .foldLeft(Def.task(Def.uncached(Seq.empty[ConfigurationExport]))) { (all, next) =>
-        Def.task(Def.uncached(all.value ++ next.value))
-      }
+      .map(c => customExport(project, projectRef, c))
+    (standard ++ custom).foldLeft(Def.task(Def.uncached(Seq.empty[ConfigurationExport]))) { (all, next) =>
+      Def.task(Def.uncached(all.value ++ next.value))
+    }
+  }
 
   /** None if it doesn't have its own source files: many configurations only hold settings or JARs of a tool. */
-  private def configurationExport(
+  private def customExport(
       project: ResolvedProject,
       projectRef: ProjectRef,
       config: Configuration
@@ -28,51 +33,70 @@ private[extract] object ConfigurationSettings {
       (projectRef / Compile / unmanagedSourceDirectories).value ++ (projectRef / Test / unmanagedSourceDirectories).value
     // inherited from the configuration it extends, unless it has its own settings. Undefined if it doesn't extend any
     val dirs = (projectRef / config / unmanagedSourceDirectories).?.value.getOrElse(Seq.empty).diff(standardDirs)
-    if (dirs.exists(hasSources)) ownExport(project, projectRef, config, dirs)
+    if (dirs.exists(hasSources)) configurationExport(project, projectRef, config)
     else Def.task(Def.uncached(Option.empty[ConfigurationExport]))
   }
 
-  private def ownExport(
+  private def configurationExport(
       project: ResolvedProject,
       projectRef: ProjectRef,
-      config: Configuration,
-      dirs: Seq[File]
+      config: Configuration
   ): Def.Initialize[Task[Option[ConfigurationExport]]] = {
-    val isTest = hasOwnTests(project, config)
+    val isTest = config.name == Test.name || hasOwnTests(project, config)
     val runOrTest = if (isTest) test.key else run.key
     val scope = projectRef / config / runOrTest
     Def.task(Def.uncached {
       val log = streams.value.log
-      def orWarn(result: Either[Incomplete, Seq[String]], what: String): Seq[String] = result match {
-        case Right(options) => options
+      // one that fails shouldn't fail the whole export
+      def orWarn[A](result: Either[Incomplete, A], what: String, default: => A): A = result match {
+        case Right(value) => value
         case Left(_) => // sbt logs the reason
           log.warn(s"Failed to get $what of ${project.id} in ${config.name}")
-          Seq.empty
+          default
       }
-      val scalacOptionsValue =
-        orWarn(toEither((projectRef / config / compile / scalacOptions).result.value), "scalacOptions")
-      val javaOptionsValue = orWarn(toEither((scope / javaOptions).result.value), "javaOptions")
-      Option(ConfigurationExport(
-        name = config.name,
-        extendsConfigurations = allExtended(config).map(_.name).distinct,
-        isTest = isTest,
-        sourceDirs = dirs.map(_.getAbsolutePath),
-        resourceDirs = (projectRef / config / unmanagedResourceDirectories).?.value
-          .getOrElse(Seq.empty)
-          .diff((projectRef / Compile / unmanagedResourceDirectories).value)
-          .diff((projectRef / Test / unmanagedResourceDirectories).value)
-          .map(_.getAbsolutePath),
-        javacOptions = (projectRef / config / compile / javacOptions).value,
-        scalacOptions = BuildStructureExportPlugin.withoutSbtOptions(
-          scalacOptionsValue,
-          (projectRef / config / compile / semanticdbOptions).value
-        ),
-        fork = (scope / fork).value,
-        javaOptions = javaOptionsValue,
-        baseDirectory = (scope / baseDirectory).value.getAbsolutePath
-      ))
+      def paths(files: Option[Seq[File]]): Seq[String] = files.getOrElse(Seq.empty).map(_.getAbsolutePath)
+
+      val mainClassValue = toEither((projectRef / config / run / mainClass).?.result.value)
+      val javaOptionsValue = toEither((scope / javaOptions).result.value)
+      // What the compiler gets: builds also set options in `Compile` or `Compile / compile`. sbt looks for compiler
+      // plugins in the resolved dependencies there, which can fail.
+      val scalacOptionsValue = toEither((projectRef / config / compile / scalacOptions).result.value)
+        .map(withoutSbtOptions(_, (projectRef / config / compile / semanticdbOptions).value))
+      val projectScalacOptions = (projectRef / scalacOptions).value
+      val managedSourcesValue = toEither((projectRef / config / managedSources).?.result.value)
+      val managedResourcesValue = toEither((projectRef / config / managedResources).?.result.value)
+
+      Option(
+        ConfigurationExport(
+          name = config.name,
+          `extends` = allExtended(config).map(_.name).distinct,
+          isTest = isTest,
+          skip = (projectRef / config / skip).value,
+          mainClass = orWarn(mainClassValue, "mainClass", None).flatten,
+          fork = (scope / fork).value,
+          javaOptions = orWarn(javaOptionsValue, "javaOptions", Seq.empty),
+          baseDirectory = (scope / baseDirectory).value.getAbsolutePath,
+          semanticdbEnabled = (projectRef / config / semanticdbEnabled).value,
+          compileOrder = (projectRef / config / compile / compileOrder).value.toString,
+          javacOptions = (projectRef / config / compile / javacOptions).value,
+          scalacOptions = orWarn(scalacOptionsValue, "scalacOptions, only exporting those of the project,", projectScalacOptions),
+          sourceDirs = paths((projectRef / config / sourceDirectories).?.value),
+          resourceDirs = paths((projectRef / config / resourceDirectories).?.value),
+          managedSourceDirs = paths((projectRef / config / managedSourceDirectories).?.value),
+          managedSources = paths(orWarn(managedSourcesValue, "generated sources", None)),
+          managedResourceDirs = paths((projectRef / config / managedResourceDirectories).?.value),
+          managedResources = paths(orWarn(managedResourcesValue, "generated resources", None))
+        )
+      )
     })
   }
+
+  // the JARs of compiler plugins, which are in `externalDependencies`, and the source directories of Scala Native projects
+  private val sbtOptionPrefixes = Seq("-Xplugin:", "-P:scalanative:positionRelativizationPaths:")
+
+  /** Without what sbt and its plugins add for their own settings, like `semanticdbEnabled`: it has paths of this machine. */
+  private def withoutSbtOptions(options: Seq[String], semanticdbOptions: Seq[String]): Seq[String] =
+    options.diff(semanticdbOptions).filterNot(option => sbtOptionPrefixes.exists(prefix => option.startsWith(prefix)))
 
   private def allExtended(config: Configuration): Seq[Configuration] =
     config.extendsConfigs.toSeq.flatMap(c => c +: allExtended(c))

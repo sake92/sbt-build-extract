@@ -54,16 +54,18 @@ Every exported build would download them, maybe in other versions than it uses. 
 
 ### Compiler options: read them in `Compile / compile` and `Test / compile`
 
-That is what the compiler gets; `projectRef / scalacOptions` misses options set in `Compile`. sbt also adds its own there, with paths of this machine: compiler plugin JARs, SemanticDB and Scala Native source directories. `withoutSbtOptions` removes them. Reading them resolves the dependencies, so there is a fallback to the options of the project.
+That is what the compiler gets; `projectRef / scalacOptions` misses options set in `Compile`. sbt also adds its own there, with paths of this machine: compiler plugin JARs, SemanticDB and Scala Native source directories. `withoutSbtOptions` in `ConfigurationSettings` removes them. Reading them resolves the dependencies, so there is a fallback to the options of the project.
 
 ### The export must not compile the build
 
 It would be slow, and fail for builds that don't compile. Many sbt tasks compile without saying so: `packageOptions` needs `mainClass`, which sbt looks for in the compiled classes. `exportAllBuildStructures` sets it to `None`, and `discoveredMainClasses` to an empty list, so `mainClass` is exported only if the build sets it. The `cross-scala` test has a source file that doesn't compile, to notice this.
 
-### Custom configurations: settings are inherited
+### Configurations: settings are inherited
+
+`ConfigurationSettings` exports `Compile`, `Test` and custom configurations in the same way.
 
 A configuration without its own settings gets those of the configuration it extends, or of the project: `Benchmark / sourceDirectories`
-are then the ones of `Test`. `ConfigurationSettings` exports only configurations with source directories of their own, and looks for
+are then the ones of `Test`. It exports only custom configurations with source directories of their own, and looks for
 `definedTests` in the settings of the project to know if they have their own tests.
 
 ### platformOpt: use sbt 2 platform metadata, not `dep.name`

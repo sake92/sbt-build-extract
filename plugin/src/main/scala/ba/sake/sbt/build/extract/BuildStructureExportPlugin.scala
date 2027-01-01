@@ -24,6 +24,7 @@ object BuildStructureExportPlugin extends AutoPlugin {
         val st = state.value
         val extracted = Project.extract(st)
         val allRefs = loadedBuild.value.allProjectRefs.map(_._1)
+        val configurationsByRef = loadedBuild.value.allProjectRefs.map { case (ref, p) => ref -> p.configurations }.toMap
         val log = streams.value.log
 
         val versionsByRef = allRefs.map { ref =>
@@ -42,10 +43,11 @@ object BuildStructureExportPlugin extends AutoPlugin {
               ref / scalaBinaryVersion := binaryScalaVersion(v),
               ref / crossScalaVersions := versions,
               // packageOptions needs it, and sbt compiles the project to find it
-              ref / Compile / packageBin / mainClass := Def.uncached(None),
+              ref / Compile / packageBin / mainClass := Def.uncached(None)
+            ) ++ configurationsByRef(ref).map { config =>
               // sbt compiles the project to find them, and uses them if the build doesn't set mainClass
-              ref / Compile / discoveredMainClasses := Def.uncached(Seq.empty[String])
-            )
+              ref / config / discoveredMainClasses := Def.uncached(Seq.empty[String])
+            }
           }
           val newState = extracted.appendWithSession(settings, st)
           refs.foreach { case (ref, _) =>
@@ -122,66 +124,6 @@ object BuildStructureExportPlugin extends AutoPlugin {
             }
           }
 
-          // a generator that fails shouldn't fail the whole export
-          def generated(result: Either[Incomplete, Seq[File]], what: String): Seq[String] = result match {
-            case Right(files) => files.map(_.getAbsolutePath)
-            case Left(inc) =>
-              log.warn(s"Failed to generate $what of ${project.id}: $inc")
-              Seq.empty
-          }
-          val managedSourcesValue = generated(toEither((projectRef / Compile / managedSources).result.value), "main sources")
-          val testManagedSourcesValue = generated(toEither((projectRef / Test / managedSources).result.value), "test sources")
-          val managedResourcesValue =
-            generated(toEither((projectRef / Compile / managedResources).result.value), "main resources")
-          val testManagedResourcesValue =
-            generated(toEither((projectRef / Test / managedResources).result.value), "test resources")
-
-          // What the compiler gets: builds also set options in `Compile` or `Compile / compile`. sbt looks for compiler
-          // plugins in the resolved dependencies there, which shouldn't fail the export either.
-          val semanticdbOptionsValue = (projectRef / Compile / compile / semanticdbOptions).value
-          val testSemanticdbOptionsValue = (projectRef / Test / compile / semanticdbOptions).value
-          val projectScalacOptions = (projectRef / scalacOptions).value
-          def compilerOptions(
-              result: Either[Incomplete, Seq[String]],
-              semanticdbOptions: Seq[String],
-              scope: String
-          ): Seq[String] = result match {
-            case Right(options) => withoutSbtOptions(options, semanticdbOptions)
-            case Left(_) => // sbt logs the reason
-              log.warn(s"Failed to get scalacOptions of ${project.id} in $scope, only exporting those of the project")
-              projectScalacOptions
-          }
-          val scalacOptionsValue = compilerOptions(
-            toEither((projectRef / Compile / compile / scalacOptions).result.value),
-            semanticdbOptionsValue,
-            "Compile"
-          )
-          val testScalacOptionsValue = compilerOptions(
-            toEither((projectRef / Test / compile / scalacOptions).result.value),
-            testSemanticdbOptionsValue,
-            "Test"
-          )
-
-          // can depend on other tasks, e.g. on a classpath
-          val testJavaOptionsValue = toEither((projectRef / Test / test / javaOptions).result.value) match {
-            case Right(options) => options
-            case Left(_) => // sbt logs the reason
-              log.warn(s"Failed to get javaOptions of ${project.id} in Test")
-              Seq.empty[String]
-          }
-
-          val runJavaOptionsValue = toEither((projectRef / Compile / run / javaOptions).result.value) match {
-            case Right(options) => options
-            case Left(_) => // sbt logs the reason
-              log.warn(s"Failed to get javaOptions of ${project.id} in run")
-              Seq.empty[String]
-          }
-          val mainClassValue = toEither((projectRef / Compile / run / mainClass).result.value) match {
-            case Right(value) => value
-            case Left(_) => // sbt logs the reason
-              log.warn(s"Failed to get mainClass of ${project.id}")
-              None
-          }
           val configurationsValue = ConfigurationSettings.exports(project, projectRef).value
 
           val automaticModuleNameValue = toEither((projectRef / Compile / packageBin / packageOptions).result.value) match {
@@ -198,39 +140,14 @@ object BuildStructureExportPlugin extends AutoPlugin {
             id = project.id,
             base = project.base.getAbsolutePath,
             name = (projectRef / name).value,
-            javacOptions = (projectRef / Compile / compile / javacOptions).value,
             scalaVersion = (projectRef / scalaVersion).value,
-            scalacOptions = scalacOptionsValue,
-            semanticdbEnabled = (projectRef / Compile / semanticdbEnabled).value,
-            compileOrder = (projectRef / Compile / compile / compileOrder).value.toString,
             isSbtPlugin = (projectRef / sbtPlugin).value,
-            mainClass = mainClassValue,
-            runFork = (projectRef / Compile / run / fork).value,
-            runJavaOptions = runJavaOptionsValue,
-            testJavacOptions = (projectRef / Test / compile / javacOptions).value,
-            testScalacOptions = testScalacOptionsValue,
-            testFork = (projectRef / Test / test / fork).value,
-            testJavaOptions = testJavaOptionsValue,
-            testBaseDirectory = (projectRef / Test / test / baseDirectory).value.getAbsolutePath,
-            testSkip = (projectRef / Test / skip).value,
             configurations = configurationsValue,
             scalaJs = scalaJsValue,
             scalaNative = scalaNativeValue,
             interProjectDependencies = interProjectDependencies,
             externalDependencies = externalDependencies,
             repositories = repositories,
-            sourceDirs = (projectRef / Compile / sourceDirectories).value.map(_.getAbsolutePath),
-            testSourceDirs = (projectRef / Test / sourceDirectories).value.map(_.getAbsolutePath),
-            resourceDirs = (projectRef / Compile / resourceDirectories).value.map(_.getAbsolutePath),
-            testResourceDirs = (projectRef / Test / resourceDirectories).value.map(_.getAbsolutePath),
-            managedSourceDirs = (projectRef / Compile / managedSourceDirectories).value.map(_.getAbsolutePath),
-            testManagedSourceDirs = (projectRef / Test / managedSourceDirectories).value.map(_.getAbsolutePath),
-            managedSources = managedSourcesValue,
-            testManagedSources = testManagedSourcesValue,
-            managedResourceDirs = (projectRef / Compile / managedResourceDirectories).value.map(_.getAbsolutePath),
-            testManagedResourceDirs = (projectRef / Test / managedResourceDirectories).value.map(_.getAbsolutePath),
-            managedResources = managedResourcesValue,
-            testManagedResources = testManagedResourcesValue,
             plugins = project.autoPlugins.map(_.label),
             // publish stuff
             publishSkip = (projectRef / publish / skip).value || !(projectRef / Compile / packageBin / publishArtifact).value,
@@ -269,13 +186,6 @@ object BuildStructureExportPlugin extends AutoPlugin {
     case CrossVersion.Disabled    => CrossVersionExport.Disabled
     case _                        => CrossVersionExport.Unknown
   }
-
-  // the JARs of compiler plugins, which are in `externalDependencies`, and the source directories of Scala Native projects
-  private val sbtOptionPrefixes = Seq("-Xplugin:", "-P:scalanative:positionRelativizationPaths:")
-
-  /** Without what sbt and its plugins add for their own settings, like `semanticdbEnabled`: it has paths of this machine. */
-  private[extract] def withoutSbtOptions(options: Seq[String], semanticdbOptions: Seq[String]): Seq[String] =
-    options.diff(semanticdbOptions).filterNot(option => sbtOptionPrefixes.exists(prefix => option.startsWith(prefix)))
 
   private def binaryScalaVersion(version: String): String = {
     if (version.startsWith("3.")) "3"

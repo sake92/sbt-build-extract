@@ -16,31 +16,33 @@ $ exec grep -Eq '"name":"shapeless"[^}]*"extraAttributes":\{\},"artifacts":\[\]'
 
 # generated sources, and a generator that fails doesn't fail the export
 > check
-$ exec grep -q '"testManagedSources":\[\]' target/build-export/core_3.3.6.json
+$ exec grep -q '"name":"test","extends"[^}]*"managedSources":\[\]' target/build-export/core_3.3.6.json
 
-$ exec grep -Eq '"managedResources":\["[^"]*/conf/generated.txt"\],"testManagedResources":\[\]' target/build-export/core_3.3.6.json
-$ exec grep -Eq '"managedResourceDirs":\["[^"]+"' target/build-export/core_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"managedResources":\["[^"]*/conf/generated.txt"\]' target/build-export/core_3.3.6.json
+$ exec grep -q '"name":"test","extends"[^}]*"managedResources":\[\]' target/build-export/core_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"managedResourceDirs":\["[^"]' target/build-export/core_3.3.6.json
 
-$ exec grep -q '"compileOrder":"Mixed","isSbtPlugin":false' target/build-export/core_3.3.6.json
-$ exec grep -q '"compileOrder":"JavaThenScala"' target/build-export/options_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"compileOrder":"Mixed"' target/build-export/core_3.3.6.json
+$ exec grep -q '"isSbtPlugin":false' target/build-export/core_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"compileOrder":"JavaThenScala"' target/build-export/options_3.3.6.json
 $ exec sh -c 'grep -q "\"isSbtPlugin\":true" target/build-export/sbtPluginProject_*.json'
 
 # the options that the compiler gets, without those that sbt adds itself
-$ exec grep -q '"scalacOptions":\["-in-project","-in-compile","-in-compile-task"\],"semanticdbEnabled":true' target/build-export/options_3.3.6.json
-$ exec grep -q '"javacOptions":\["-javac-in-compile"\]' target/build-export/options_3.3.6.json
-$ exec grep -q '"scalacOptions":\["-in-compile"\],"semanticdbEnabled":false' target/build-export/compilerPlugin213_2.13.16.json
+$ exec grep -q '"name":"compile","extends"[^}]*"scalacOptions":\["-in-project","-in-compile","-in-compile-task"\]' target/build-export/options_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"semanticdbEnabled":true' target/build-export/options_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"javacOptions":\["-javac-in-compile"\]' target/build-export/options_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"semanticdbEnabled":false,[^}]*"scalacOptions":\["-in-compile"\]' target/build-export/compilerPlugin213_2.13.16.json
 $ exec grep -q '"name":"better-monadic-for".*"configurations":"plugin->default(compile)"' target/build-export/compilerPlugin213_2.13.16.json
 # sbt also uses the options in Compile for tests, but not those in Compile / compile
-$ exec grep -q '"testJavacOptions":\["-javac-in-compile","-javac-in-test"\],"testScalacOptions":\["-in-project","-in-compile","-in-test"\]' target/build-export/options_3.3.6.json
+$ exec grep -q '"name":"test","extends"[^}]*"javacOptions":\["-javac-in-compile","-javac-in-test"\],"scalacOptions":\["-in-project","-in-compile","-in-test"\]' target/build-export/options_3.3.6.json
 
-$ exec grep -q '"testFork":true,"testJavaOptions":\["-Din=project","-Din=test"\],"testBaseDirectory":"[^"]*","testSkip":false' target/build-export/options_3.3.6.json
-$ exec grep -q '"testFork":false,"testJavaOptions":\[\],"testBaseDirectory":"[^"]*","testSkip":true' target/build-export/compilerPlugin213_2.13.16.json
-$ exec grep -q '"testFork":false,"testJavaOptions":\[\],"testBaseDirectory":"[^"]*","testSkip":false' target/build-export/core_3.3.6.json
+$ exec grep -q '"name":"test","extends"[^}]*"skip":false,"mainClass":null,"fork":true,"javaOptions":\["-Din=project","-Din=test"\]' target/build-export/options_3.3.6.json
+$ exec grep -q '"name":"test","extends"[^}]*"skip":true,"mainClass":null,"fork":false,"javaOptions":\[\]' target/build-export/compilerPlugin213_2.13.16.json
+$ exec grep -q '"name":"test","extends"[^}]*"skip":false,"mainClass":null,"fork":false,"javaOptions":\[\]' target/build-export/core_3.3.6.json
 
 # `options` sets it to the root of the build, by default it's the project's directory
-$ exec sh -c 'grep -q "\"testBaseDirectory\":\"[^\"]*\"" target/build-export/options_3.3.6.json'
-$ exec sh -c '! grep -q "\"testBaseDirectory\":\"[^\"]*/options\"" target/build-export/options_3.3.6.json'
-$ exec grep -q '"testBaseDirectory":"[^"]*/core"' target/build-export/core_3.3.6.json
+$ exec sh -c '! grep -q "\"name\":\"test\",\"extends\"[^}]*\"baseDirectory\":\"[^\"]*/options\"" target/build-export/options_3.3.6.json'
+$ exec grep -q '"name":"test","extends"[^}]*"baseDirectory":"[^"]*/core"' target/build-export/core_3.3.6.json
 
 $ exec grep -q '"publishSkip":false,"automaticModuleName":"org.example.options"' target/build-export/options_3.3.6.json
 $ exec grep -q '"publishSkip":true,"automaticModuleName":null' target/build-export/compilerPlugin213_2.13.16.json

@@ -68,7 +68,7 @@ lazy val check = taskKey[Unit]("Checks the generated file of each Scala version"
 check := {
   Seq("2.13.16", "3.3.6").foreach { v =>
     val exported = IO.read(file(s"target/build-export/core_$v.json"))
-    val path = """"managedSources":\["([^"]+)"\]""".r.findFirstMatchIn(exported).map(_.group(1))
+    val path = """"name":"compile","extends"[^}]*"managedSources":\["([^"]+)"\]""".r.findFirstMatchIn(exported).map(_.group(1))
     val content = path.map(p => IO.read(file(p)))
     assert(content.exists(_.contains(v)), s"$v: $path $content")
   }

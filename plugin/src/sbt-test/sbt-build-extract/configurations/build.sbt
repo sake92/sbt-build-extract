@@ -22,6 +22,11 @@ lazy val app = (project in file("app"))
     It / fork := true,
     It / javaOptions += "-Din=it",
     It / scalacOptions += "-in-it",
+    It / sourceGenerators += Def.task {
+      val file = (It / sourceManaged).value / "Generated.scala"
+      IO.write(file, "object Generated")
+      Seq(file)
+    }.taskValue,
     Benchmark / run / javaOptions += "-Din=benchmark"
   )
 
