@@ -33,7 +33,9 @@ myproject2_3.3.4.json
 
 Each of these files contains the build structure of a subproject in JSON format, with the Scala version included in the filename.
 For cross-compiled projects (those with `crossScalaVersions`), the plugin exports a separate file per Scala version.
-The export also runs `sourceGenerators` and `resourceGenerators`, the files they make are in `managedSources`, `managedResources` and the same fields for tests.
+The export also runs `sourceGenerators` and `resourceGenerators`, the files they make are in `managedSources` and `managedResources`.
+
+`configurations` always has `compile` and `test`. Others, like `IntegrationTest` or `config("benchmark")`, are there if they have their own source files.
 For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json` file will contain something like this:
 ```json
 {
@@ -91,18 +93,11 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
             "configuration": "default"
         }
     ],
-    "javacOptions": [
-    ],
     "licenses": [
         {
           "name": "Apache-2.0",
           "url": "http://www.apache.org/licenses/LICENSE-2.0"
         }
-    ],
-    "managedSourceDirs": [
-        "/projects/hepek/target/scala-3.3.4/src_managed/main"
-    ],
-    "managedSources": [
     ],
     "name": "hepek",
     "organization": "ba.sake",
@@ -110,26 +105,51 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
     "repositories": [
       "https://oss.sonatype.org/content/repositories/snapshots"
     ],
-    "scalacOptions": [
-        "-deprecation",
-        "-Yretain-trees",
-        "-Wunused:all"
-    ],
     "scalaJs": null,
     "scalaNative": null,
-    "semanticdbEnabled": false,
-    "compileOrder": "Mixed",
     "isSbtPlugin": false,
-    "testJavacOptions": [],
-    "testScalacOptions": [
-        "-deprecation",
-        "-Yretain-trees",
-        "-Wunused:all"
+    "configurations": [
+        {
+          "name": "compile",
+          "extends": [],
+          "isTest": false,
+          "skip": false,
+          "mainClass": null,
+          "fork": false,
+          "javaOptions": [],
+          "baseDirectory": "/projects/hepek",
+          "semanticdbEnabled": false,
+          "compileOrder": "Mixed",
+          "javacOptions": [],
+          "scalacOptions": ["-deprecation", "-Yretain-trees", "-Wunused:all"],
+          "sourceDirs": ["/projects/hepek/src/main/scala"],
+          "resourceDirs": ["/projects/hepek/src/main/resources"],
+          "managedSourceDirs": ["/projects/hepek/target/scala-3.3.4/src_managed/main"],
+          "managedSources": [],
+          "managedResourceDirs": ["/projects/hepek/target/scala-3.3.4/resource_managed/main"],
+          "managedResources": []
+        },
+        {
+          "name": "test",
+          "extends": ["runtime", "compile"],
+          "isTest": true,
+          "skip": false,
+          "mainClass": null,
+          "fork": false,
+          "javaOptions": [],
+          "baseDirectory": "/projects/hepek",
+          "semanticdbEnabled": false,
+          "compileOrder": "Mixed",
+          "javacOptions": [],
+          "scalacOptions": ["-deprecation", "-Yretain-trees", "-Wunused:all"],
+          "sourceDirs": ["/projects/hepek/src/test/scala"],
+          "resourceDirs": ["/projects/hepek/src/test/resources"],
+          "managedSourceDirs": ["/projects/hepek/target/scala-3.3.4/src_managed/test"],
+          "managedSources": [],
+          "managedResourceDirs": ["/projects/hepek/target/scala-3.3.4/resource_managed/test"],
+          "managedResources": []
+        }
     ],
-    "testFork": false,
-    "testJavaOptions": [],
-    "testBaseDirectory": "/home/user/projects/hepek/hepek-core",
-    "testSkip": false,
     "scalaVersion": "3.3.4",
     "scmInfo": {
         "browseUrl": "https://github.com/sake92/hepek",

@@ -1,0 +1,19 @@
+# `app` doesn't compile, the export must not need that
+> exportAllBuildStructures
+
+$ exec grep -q '"name":"compile","extends"[^}]*"mainClass":"app.Main","fork":true,"javaOptions":\["-Din=run"\]' target/build-export/app_3.3.6.json
+$ exec grep -q '"name":"test","extends"[^}]*"mainClass":null,"fork":false,"javaOptions":\["-Din=test"\]' target/build-export/app_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"mainClass":null,"fork":false,"javaOptions":\[\]' target/build-export/lib_3.3.6.json
+$ exec grep -q '"name":"compile","extends"[^}]*"sourceDirs":\[[^]]*/app/src/main/scala"' target/build-export/app_3.3.6.json
+$ exec grep -q '"name":"test","extends"[^}]*"sourceDirs":\[[^]]*/app/src/test/scala"' target/build-export/app_3.3.6.json
+
+$ exec grep -q '"name":"it","extends":\["runtime","compile"\],"isTest":true,[^}]*"fork":true,"javaOptions":\["-Din=it"\],"baseDirectory":"[^"]*/app"' target/build-export/app_3.3.6.json
+$ exec grep -q '"name":"it","extends":\["runtime","compile"\],"isTest":true,[^}]*"scalacOptions":\["-in-it"\],"sourceDirs":\[[^]]*/app/src/it/scala"' target/build-export/app_3.3.6.json
+$ exec grep -q '"name":"it","extends":\["runtime","compile"\],"isTest":true,[^}]*"resourceDirs":\[[^]]*/app/src/it/resources"' target/build-export/app_3.3.6.json
+$ exec grep -q '"name":"it","extends":\["runtime","compile"\],"isTest":true,[^}]*"managedSources":\["[^"]*/Generated.scala"\]' target/build-export/app_3.3.6.json
+$ exec grep -q '"name":"benchmark","extends":\["test","runtime","compile"\],"isTest":false,[^}]*"javaOptions":\["-Din=test","-Din=benchmark"\]' target/build-export/app_3.3.6.json
+$ exec grep -q '"name":"benchmark","extends":\["test","runtime","compile"\],"isTest":false,[^}]*"sourceDirs":\[[^]]*/app/src/benchmark/scala"' target/build-export/app_3.3.6.json
+
+# without their own source files
+$ exec sh -c '! grep -Eq "\"name\":\"(slow|empty|tool)\"" target/build-export/app_3.3.6.json'
+$ exec sh -c 'test "$(grep -o "\"extends\":" target/build-export/lib_3.3.6.json | wc -l)" -eq 2'
