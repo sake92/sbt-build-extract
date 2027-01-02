@@ -27,7 +27,14 @@ lazy val app = (project in file("app"))
       IO.write(file, "object Generated")
       Seq(file)
     }.taskValue,
-    Benchmark / run / javaOptions += "-Din=benchmark"
+    Benchmark / run / javaOptions += "-Din=benchmark",
+    run / envVars += "IN" -> "run",
+    Test / envVars += "IN" -> "test",
+    It / envVars := (sys.error("these variables fail"): Map[String, String]),
+    Test / testOptions += Tests.Argument(TestFrameworks.MUnit, "--exclude-tags=Slow"),
+    Test / testOptions += Tests.Argument("-v", "-a"),
+    Test / testOptions += Tests.Filter(_ => true),
+    dependencyOverrides += "org.typelevel" %% "cats-kernel" % "2.13.0"
   )
 
 lazy val lib = project in file("lib")

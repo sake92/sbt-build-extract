@@ -85,6 +85,7 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
         "branchName": null
       }
     ],
+    "dependencyOverrides": [],
     "homepage": "https://sake92.github.io/hepek",
     "id": "hepekSSG",
     "interProjectDependencies": [
@@ -127,7 +128,9 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
           "managedSourceDirs": ["/projects/hepek/target/scala-3.3.4/src_managed/main"],
           "managedSources": [],
           "managedResourceDirs": ["/projects/hepek/target/scala-3.3.4/resource_managed/main"],
-          "managedResources": []
+          "managedResources": [],
+          "envVars": {},
+          "testArguments": []
         },
         {
           "name": "test",
@@ -147,7 +150,11 @@ For example if `myproject1` depends on `myproject2`, the `myproject1_3.3.4.json`
           "managedSourceDirs": ["/projects/hepek/target/scala-3.3.4/src_managed/test"],
           "managedSources": [],
           "managedResourceDirs": ["/projects/hepek/target/scala-3.3.4/resource_managed/test"],
-          "managedResources": []
+          "managedResources": [],
+          "envVars": {"MY_ENV": "test"},
+          "testArguments": [
+            {"frameworks": ["munit.Framework"], "arguments": ["--exclude-tags=Slow"]}
+          ]
         }
     ],
     "scalaVersion": "3.3.4",
