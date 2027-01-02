@@ -99,30 +99,9 @@ object BuildStructureExportPlugin extends AutoPlugin {
           }
 
           // main project
-          val externalDependencies = {
-            (projectRef / libraryDependencies).value.map { dep =>
-              val excludes = dep.exclusions.map { excl =>
-                DependencyExcludeExport(organization = excl.organization, name = excl.name)
-              }
-              DependencyExport(
-                name = dep.name,
-                organization = dep.organization,
-                revision = dep.revision,
-                crossVersion = crossVersionExport(dep.crossVersion),
-                extraAttributes = dep.extraAttributes,
-                artifacts = dep.explicitArtifacts.map { a =>
-                  DependencyArtifactExport(name = a.name, artifactType = a.`type`, extension = a.extension, classifier = a.classifier)
-                },
-                excludes = excludes,
-                configurations = dep.configurations,
-                platformOpt = platformExport(dep, platformValue),
-                isChanging = dep.isChanging,
-                isTransitive = dep.isTransitive,
-                isForce = dep.isForce,
-                branchName = dep.branchName
-              )
-            }
-          }
+          val externalDependencies = (projectRef / libraryDependencies).value.map(dependencyExport(_, platformValue))
+          val dependencyOverridesValue =
+            (projectRef / dependencyOverrides).value.toSeq.map(dependencyExport(_, platformValue))
 
           val configurationsValue = ConfigurationSettings.exports(project, projectRef).value
 
@@ -147,6 +126,7 @@ object BuildStructureExportPlugin extends AutoPlugin {
             scalaNative = scalaNativeValue,
             interProjectDependencies = interProjectDependencies,
             externalDependencies = externalDependencies,
+            dependencyOverrides = dependencyOverridesValue,
             repositories = repositories,
             plugins = project.autoPlugins.map(_.label),
             // publish stuff
@@ -171,6 +151,25 @@ object BuildStructureExportPlugin extends AutoPlugin {
       }.value
     }
   )
+
+  private def dependencyExport(dep: ModuleID, projectPlatform: String): DependencyExport =
+    DependencyExport(
+      name = dep.name,
+      organization = dep.organization,
+      revision = dep.revision,
+      crossVersion = crossVersionExport(dep.crossVersion),
+      extraAttributes = dep.extraAttributes,
+      artifacts = dep.explicitArtifacts.map { a =>
+        DependencyArtifactExport(name = a.name, artifactType = a.`type`, extension = a.extension, classifier = a.classifier)
+      },
+      excludes = dep.exclusions.map(excl => DependencyExcludeExport(organization = excl.organization, name = excl.name)),
+      configurations = dep.configurations,
+      platformOpt = platformExport(dep, projectPlatform),
+      isChanging = dep.isChanging,
+      isTransitive = dep.isTransitive,
+      isForce = dep.isForce,
+      branchName = dep.branchName
+    )
 
   private def manifestAttribute(options: Seq[PackageOption], name: String): Option[String] =
     options.flatMap(PluginCompat.manifestAttributes).collectFirst { case (key, value) if key.toString == name => value }

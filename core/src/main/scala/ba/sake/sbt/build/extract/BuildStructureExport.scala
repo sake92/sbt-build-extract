@@ -73,6 +73,7 @@ case class ProjectExport(
     scalaNative: Option[ScalaNativeExport], // None if not a Scala Native project
     interProjectDependencies: Seq[InterProjectDependencyExport],
     externalDependencies: Seq[DependencyExport],
+    dependencyOverrides: Seq[DependencyExport], // versions that win over all others, also of transitive dependencies
     repositories: Seq[String], // custom maven repos
     plugins: Seq[String],
     // publish stuff
@@ -118,10 +119,21 @@ case class ConfigurationExport(
     managedSourceDirs: Seq[String],
     managedSources: Seq[String],
     managedResourceDirs: Seq[String],
-    managedResources: Seq[String] // made by resourceGenerators
+    managedResources: Seq[String], // made by resourceGenerators
+    envVars: Map[String, String], // of its `test` or `run`, like javaOptions. sbt only uses them if it forks
+    testArguments: Seq[TestArgumentsExport] // empty if not `isTest`
 )
 object ConfigurationExport {
   implicit val rw: ReadWriter[ConfigurationExport] = macroRW
+}
+
+/** From `Tests.Argument` in `testOptions`. */
+case class TestArgumentsExport(
+    frameworks: Seq[String], // class names of the test framework they are for. Empty means all frameworks
+    arguments: Seq[String]
+)
+object TestArgumentsExport {
+  implicit val rw: ReadWriter[TestArgumentsExport] = macroRW
 }
 
 /** From `scalaJSLinkerConfig` in `Compile`. */

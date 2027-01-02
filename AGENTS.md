@@ -58,7 +58,7 @@ That is what the compiler gets; `projectRef / scalacOptions` misses options set 
 
 ### The export must not compile the build
 
-It would be slow, and fail for builds that don't compile. Many sbt tasks compile without saying so: `packageOptions` needs `mainClass`, which sbt looks for in the compiled classes. `exportAllBuildStructures` sets it to `None`, and `discoveredMainClasses` to an empty list, so `mainClass` is exported only if the build sets it. The `cross-scala` test has a source file that doesn't compile, to notice this.
+It would be slow, and fail for builds that don't compile. Many sbt tasks compile without saying so: `packageOptions` needs `mainClass`, which sbt looks for in the compiled classes. `exportAllBuildStructures` sets it to `None`, and `discoveredMainClasses` to an empty list, so `mainClass` is exported only if the build sets it. In sbt 2, `test / testOptions` needs the compiled tests, so the export reads `Test / testOptions`. The `cross-scala` test has a source file that doesn't compile, to notice this.
 
 ### Configurations: settings are inherited
 

@@ -58,6 +58,9 @@ private[extract] object ConfigurationSettings {
 
       val mainClassValue = toEither((projectRef / config / run / mainClass).?.result.value)
       val javaOptionsValue = toEither((scope / javaOptions).result.value)
+      val envVarsValue = toEither((scope / envVars).result.value)
+      // not those of `test`: in sbt 2 it is incremental, so they need the compiled tests
+      val testOptionsValue = toEither((projectRef / config / testOptions).?.result.value)
       // What the compiler gets: builds also set options in `Compile` or `Compile / compile`. sbt looks for compiler
       // plugins in the resolved dependencies there, which can fail.
       val scalacOptionsValue = toEither((projectRef / config / compile / scalacOptions).result.value)
@@ -85,11 +88,19 @@ private[extract] object ConfigurationSettings {
           managedSourceDirs = paths((projectRef / config / managedSourceDirectories).?.value),
           managedSources = paths(orWarn(managedSourcesValue, "generated sources", None)),
           managedResourceDirs = paths((projectRef / config / managedResourceDirectories).?.value),
-          managedResources = paths(orWarn(managedResourcesValue, "generated resources", None))
+          managedResources = paths(orWarn(managedResourcesValue, "generated resources", None)),
+          envVars = orWarn(envVarsValue, "envVars", Map.empty),
+          testArguments =
+            if (isTest) testArguments(orWarn(testOptionsValue, "testOptions", None).getOrElse(Seq.empty)) else Seq.empty
         )
       )
     })
   }
+
+  private def testArguments(options: Seq[TestOption]): Seq[TestArgumentsExport] =
+    options.collect { case Tests.Argument(framework, arguments) =>
+      TestArgumentsExport(frameworks = framework.toSeq.flatMap(_.implClassNames), arguments = arguments)
+    }
 
   // the JARs of compiler plugins, which are in `externalDependencies`, and the source directories of Scala Native projects
   private val sbtOptionPrefixes = Seq("-Xplugin:", "-P:scalanative:positionRelativizationPaths:")
